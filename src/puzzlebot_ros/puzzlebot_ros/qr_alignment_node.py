@@ -273,13 +273,7 @@ class CenterQR(Node):
                     self.get_logger().info('[center_qr] Maniobra completa -> /qr_align/done')
 
         self.dbg.update(state='PARO' if self.estop else self.state)
-        self.get_logger().info(
-            f"[DBG] {self.dbg['state']} qr={pose is not None} id={self.locked_id} "
-            f"dist={self.dbg['dist']:.3f} bearing={math.degrees(self.dbg['bearing']):+.1f} "
-            f"perp={math.degrees(self.dbg['psi']):+.1f} elat={self.dbg['e_lat']*100:+.1f}cm "
-            f"dr=({self.dr_x:+.2f},{self.dr_y:+.2f},{math.degrees(self.dr_yaw):+.0f}) "
-            f"gerr={self.dbg['gerr']:+.3f}",
-            throttle_duration_sec=0.4)
+
     def _cb_fsm_cmd(self, msg):
         cmd = msg.data.strip()
         if cmd == 'T3':

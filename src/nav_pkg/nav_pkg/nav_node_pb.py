@@ -275,6 +275,7 @@ class NavNodeSimple(Node):
         m = {
             'Emezon': 'D4', 'emezon': 'D4', 'EMEZON': 'D4',
             'Walmar': 'D3', 'walmar': 'D3', 'WALMAR': 'D3',
+            'Wolmar': 'D3', 'wolmar': 'D3', 'WOLMAR': 'D3',
             'Popsi':  'D2', 'popsi':  'D2', 'POPSI':  'D2',
         }
         return m.get(empresa, 'D4')  # default D4 si no reconoce

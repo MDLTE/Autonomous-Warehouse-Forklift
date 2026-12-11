@@ -1,0 +1,176 @@
+<div align="center">
+
+# 🦾 Montacargas Autónomo de Almacén
+
+### Un montacargas autónomo de tracción diferencial construido sobre ROS 2
+
+[English](README.md) · **Español**
+
+![ROS 2](https://img.shields.io/badge/ROS%202-Humble-22314E?logo=ros&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-4.x-5C3EE8?logo=opencv&logoColor=white)
+![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-111111)
+![License](https://img.shields.io/badge/License-MIT-3FB950)
+
+<em>Localización EKF · navegación A*/DWA · pose por ArUco y QR · percepción YOLOv8 · ROS 2 distribuido</em>
+
+<br/>
+
+![Demo del montacargas autónomo](docs/media/hero.gif)
+
+</div>
+
+---
+
+## Resumen
+
+Este es el stack de software completo de un montacargas autónomo de almacén — un robot de tracción diferencial que **recoge un pallet, lee un código QR para conocer su destino, navega a la bahía de carga correcta y deja el pallet**, todo por sí solo.
+
+El robot se localiza con un **Filtro de Kalman Extendido** que fusiona odometría de encoders con detecciones de marcadores ArUco, planea rutas libres de colisión con **A\* + Dynamic Window Approach** sobre LiDAR en vivo, y usa una etapa de percepción con **YOLOv8** para reconocer los logos de las bahías. Todo corre como un sistema **ROS 2** distribuido entre una NVIDIA Jetson a bordo y una laptop de cómputo.
+
+> Desarrollado como proyecto de capstone de ingeniería en el Tecnológico de Monterrey.
+
+---
+
+## ✨ Lo más destacado
+
+| Área | Qué hace |
+|------|----------|
+| **Localización** | EKF que fusiona odometría de encoders + marcadores ArUco con un modelo de observación rango–bearing, gating de innovación χ², y ruido de medición adaptativo a la distancia sobre un mapa de 11 marcadores |
+| **Navegación** | Planeación global A\* sobre occupancy grid + evasión local con DWA manejando **hacia adelante**, con horizonte de predicción adaptativo y un auto-filtro que ignora las propias uñas del montacargas |
+| **Pose por QR y recogida** | Decodificador QR (WeChat) con `solvePnP` (IPPE), detección automática de tamaño de marcador (9 cm vs 4.5 cm) y un controlador de alineación dedicado para la inserción |
+| **Percepción de bahías** | Detección de logos con YOLOv8 y acumulación de votos; distancia estimada por la altura del bounding box (robusta al ángulo) y proyectada al mapa con la pose del EKF |
+| **Coordinación** | Una máquina de estados orquesta toda la misión de pick-and-place y multiplexa los comandos de velocidad entre los controladores de nav, QR y alineación |
+| **Interfaz de operador** | Dashboard web (rosbridge + video en vivo) para monitoreo y control manual, accesible por el propio hotspot del robot |
+
+---
+
+## 🧭 Cómo funciona — la misión
+
+```
+  ┌──────────┐    ┌──────────────┐    ┌──────────────┐    ┌───────────────┐
+  │  NAV GET │ →  │  ALIGN GET   │ →  │   NAV LOGO   │ →  │  ALIGN LOGO   │
+  │ Rack/Dock│    │ QR → empresa │    │ ir a bahía   │    │ alinear logo +│
+  │          │    │ + recoger    │    │ (por empresa)│    │ dejar pallet  │
+  └──────────┘    └──────────────┘    └──────────────┘    └───────────────┘
+```
+
+1. **Navegar al origen** — el montacargas va al rack o dock y se acerca al pallet.
+2. **Identificar y recoger** — decodifica el QR del pallet para saber la empresa destino (p. ej. *Emezon*, *Walmar*, *Popsi*), se alinea y levanta el pallet.
+3. **Navegar al destino** — planea una ruta a la bahía de carga de esa empresa.
+4. **Alinear y dejar** — detecta el logo de la bahía con YOLOv8, se alinea con precisión y baja el pallet.
+
+Una máquina de estados (`botoni_master`) dirige esta secuencia y puede pausar, reanudar o saltar entre pasos desde el dashboard o por comando de voz.
+
+---
+
+## 🏗️ Arquitectura del sistema
+
+```mermaid
+flowchart TD
+    subgraph SENS[" Sensores "]
+        CAM[Cámara C920<br/>JPEG comprimido]
+        LID[LiDAR 2D]
+        ENC[Encoders de rueda]
+    end
+
+    subgraph PERC[" Percepción "]
+        ARU[aruco_detector<br/>solvePnP · IPPE]
+        QRD[qr_detector<br/>WeChat + IPPE]
+        LOG[logo_detection<br/>YOLOv8]
+    end
+
+    subgraph EST[" Estimación de estado "]
+        EKF[poseKalman<br/>EKF · rango–bearing<br/>gating χ²]
+    end
+
+    subgraph BRAIN[" Coordinación "]
+        FSM[botoni_master<br/>máquina de estados]
+    end
+
+    subgraph CTRL[" Planeación y control "]
+        NAV[nav_node<br/>A* + DWA]
+        QRA[qr_alignment]
+        DOR[door_align]
+    end
+
+    CAM --> ARU & QRD & LOG
+    LID --> NAV
+    ENC --> EKF
+    ARU --> EKF
+    QRD --> EKF & QRA
+    LOG --> EKF & DOR
+    EKF -->|/odom| FSM
+    FSM -->|/fsm_cmd| NAV & QRA & DOR
+    NAV & QRA & DOR -->|/cmd_vel · muxeado| BASE[Base del robot]
+    FSM -.->|rosbridge| UI[Dashboard web<br/>+ video en vivo]
+```
+
+El EKF **es** la fuente de odometría del robot: publica `/odom`, mientras que logos y QR (de posición desconocida) se proyectan al mundo con la estimación actual y se usan para mapear las bahías — nunca contaminan el filtro.
+
+---
+
+## 📦 Paquetes
+
+| Paquete | Rol | Módulos clave |
+|---------|-----|---------------|
+| **`botoni_main`** | FSM de misión — el cerebro | `botoni_fsm_node.py` |
+| **`puzzlebot_ros`** | Localización, percepción y alineación | `poseKalman.py` (EKF), `aruco_detector.py`, `qr_detector.py`, `qr_alignment_node.py`, `door_align.py` |
+| **`nav_pkg`** | Navegación global + local | `nav_node_pb.py`, `astar.py`, `dwa.py` |
+| **`logo_detection`** | Detección de logos con YOLOv8 | `logo_detection.py` |
+| **`slam_pkg`** | Simulación Gazebo y mapeo | `occupancy_grid.py` (log-odds), `MCL.py` (filtro de partículas), `mapping_node.py`, `map_io.py` |
+| **`voice_commands`** | Control por voz HMM/MFCC | `voice_node.py` |
+| **`botoni_ui`** | Dashboard web | `web_server.py`, `ngrok_node.py` |
+
+---
+
+## 🚀 Puesta en marcha
+
+> Probado en Ubuntu 22.04 + ROS 2 Humble.
+
+```bash
+# 1. Clonar dentro de un workspace de ROS 2
+mkdir -p ~/ros2_ws && cd ~/ros2_ws
+git clone https://github.com/MDLTE/Autonomous-Warehouse-Forklift.git .
+
+# 2. Dependencias de Python
+pip install ultralytics opencv-python numpy scipy
+
+# 3. Dependencias de ROS
+sudo apt install ros-humble-rosbridge-suite ros-humble-web-video-server
+
+# 4. Compilar
+colcon build --symlink-install
+source install/setup.bash
+
+# 5. Lanzar todo el stack (robot real)
+ros2 launch botoni_main botoni_main.launch.py
+```
+
+El script de lanzamiento imprime la URL del dashboard (`http://<ip-del-robot>:5173`) al arrancar.
+
+> **Nota:** algunas rutas de los launch asumen que el workspace está en `~/ros2_ws`. Ajústalas si lo clonas en otro lado.
+
+---
+
+## 🔩 Hardware
+
+- **Tracción:** base diferencial con uñas al frente (maneja hacia adelante; cámara y uñas van adelante)
+- **A bordo:** NVIDIA Jetson — drivers de sensores + hotspot Wi-Fi
+- **Cómputo:** laptop (GPU RTX) para percepción y navegación
+- **Cámara:** Logitech C920, 1280×720, calibrada (intrínsecos + distorsión)
+- **Sensado:** LiDAR 2D · encoders de rueda
+- **Marcadores:** mapa ArUco `DICT_4X4_50` (96 mm) · códigos QR impresos (9 cm / 4.5 cm)
+
+---
+
+## 👤 Autor
+
+**Marcelo De La Torre Esquinca** — Ingeniero en Robótica y Sistemas Digitales
+[LinkedIn](https://linkedin.com/in/marcelodltorre) · [GitHub](https://github.com/MDLTE)
+
+---
+
+<div align="center">
+<sub>Bajo licencia MIT — ver <a href="LICENSE">LICENSE</a>.</sub>
+</div>

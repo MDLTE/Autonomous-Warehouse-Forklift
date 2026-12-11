@@ -1,0 +1,14 @@
+material qr_Popsi/Tex
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            texture_unit
+            {
+                texture qr_Popsi.png
+            }
+        }
+    }
+}

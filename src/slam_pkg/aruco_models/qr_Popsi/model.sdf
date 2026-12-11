@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="qr_Popsi">
+    <static>true</static>
+    <link name="link">
+      <visual name="visual">
+        <geometry><box><size>0.001 0.09 0.09</size></box></geometry>
+        <material>
+          <script>
+            <uri>model://qr_Popsi/materials/scripts</uri>
+            <uri>model://qr_Popsi/materials/textures</uri>
+            <name>qr_Popsi/Tex</name>
+          </script>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>
