@@ -3,7 +3,7 @@
 Corren el codigo **real** de los nodos (`nav_node_sim`, `poseKalmanSim`,
 `mission_manager`, `aruco_detector_sim`) sustituyendo ROS por dobles minimos
 (`fake_ros.py`) y Gazebo por un mundo 2D hecho con las **mismas** paredes
-(`slam_pkg/models/maps`) y los **mismos** ArUco (`slam_pkg/config/aruco_map.yaml`).
+(`slam_pkg/models/e80_walls`) y los **mismos** ArUco (`slam_pkg/config/aruco_map.yaml`).
 
 Sirven para revisar cambios en segundos antes de abrir Gazebo.
 

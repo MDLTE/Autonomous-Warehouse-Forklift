@@ -24,7 +24,7 @@
 
 ## 2. Por qué no jalaba y qué se arregló
 
-1. **Faltaban las paredes.** Los mundos cargan `model://maps`, un modelo hecho con el editor de Gazebo y guardado en `~/model_editor_models` de una compu. No venía en ningún zip. → `slam_pkg/tools/generate_arena.py` lo **reconstruye desde el mapa SLAM real** (`maps/map.pgm`) y pega cada ArUco a la cara interior de su pared. Ahora el mapa de navegación, el mundo y el mapa del EKF salen del mismo archivo.
+1. **Faltaban las paredes.** Los mundos cargaban `model://maps`, un modelo hecho con el editor de Gazebo y guardado en `~/model_editor_models` de una compu. No venía en ningún zip. → `slam_pkg/tools/generate_arena.py` lo **genera con las medidas del CAD** (todo son rectángulos) y pega cada ArUco a la cara de su pared. El mundo, el mapa de `nav_node_sim` (`maps/arena.pgm`) y el mapa del EKF salen del mismo script. `maps/map.pgm`, el mapa SLAM, queda solo para el robot real.
 2. **Mapa desfasado.** `nav_node_sim` cargaba el `map.pgm` actual (el de la arena real) con el origen de un mapa de sim que ya no existe. → Origen `(21, 83)`, igual que `nav_node_pb`.
 3. **Odometría corrida 35 cm.** `nav_node_sim` le sumaba la posición de arranque a `/odom`, pero Gazebo ya la publica en coordenadas del mundo.
 4. **Crash al esquivar.** `dwa.py` del paquete final cambió la firma de `predict_trajectory()`; `nav_node_sim` la llamaba con la vieja → `TypeError` en cuanto aparecía un obstáculo.
@@ -49,7 +49,7 @@ source install/setup.bash
 ros2 launch slam_pkg sim_nav.launch.py
 ```
 
-Se abren 4 ventanas: **Gazebo**, la **cámara** con los ArUco detectados, el **mapa del EKF** (azul = EKF, naranja = odometría sola) y el **mapa de navegación** con la ruta del A*. A los ~10 s el robot arranca la misión.
+Se abren 5 ventanas: **Gazebo** (vista desde arriba), la **top view** de toda la arena, la **cámara** con los ArUco detectados, el **mapa del EKF** (azul = EKF, naranja = odometría, que se corrige cuando se ven ArUco) y el **mapa de navegación** con la ruta del A*. A los ~10 s el robot arranca la misión.
 
 | Opción | Para qué |
 |---|---|
@@ -59,6 +59,7 @@ Se abren 4 ventanas: **Gazebo**, la **cámara** con los ArUco detectados, el **m
 | `mission:=false` | sin misión: das metas con **clic en el mapa de navegación** |
 | `use_ekf:=false` | la nav usa la odometría perfecta de Gazebo (para aislar problemas) |
 | `odom_noise:=false` | sin ruido de odometría |
+| `top_view:=false` | sin la ventana de la cámara cenital (el tópico `/top_view/image_raw` sigue disponible) |
 | `gui:=false` / `views:=false` | sin ventana de Gazebo / sin ventanas de OpenCV y matplotlib (más rápido) |
 
 Metas a mano desde otra terminal:
@@ -73,7 +74,8 @@ Lugares con nombre: `HOME, D2, D3, D4, CONVEYORS, SHELF_R, SHELF_C, SHELF_L, CEN
 
 | Síntoma | Qué revisar |
 |---|---|
-| Gazebo abre pero sin paredes | `ls install/slam_pkg/share/slam_pkg/models/maps` debe tener `model.sdf`. Si no: `rm -rf build install` y recompila. |
+| Gazebo abre pero sin paredes | `ls install/slam_pkg/share/slam_pkg/models/e80_walls` debe tener `model.sdf`. Si no: `rm -rf build install` y recompila. |
+| Faltan ArUco o las paredes no son las del mapa | Otro modelo con el mismo nombre en `~/.gazebo/models` tapa al del repo (Gazebo busca primero ahí). Por eso las paredes se llaman `e80_walls` y no `maps`. |
 | Gazebo muy lento | `views:=false`, o baja la cámara a 640×480 en `models/puzzlebot_cam/model.sdf` (los detectores leen `camera_info` y se ajustan solos). |
 | El robot no se mueve | `ros2 topic hz /odom_ekf` (lo publica el EKF) y `ros2 topic echo /nav_state`. Prueba con `use_ekf:=false` para aislar. |
 | `No path found` | La meta cae fuera de los corredores pintados (`maps/corridors.pgm`); el A* busca el corredor más cercano a 50 cm. |
@@ -84,9 +86,9 @@ Antes de abrir Gazebo puedes revisar cambios en segundos con las pruebas sin ROS
 
 ## 5. Si cambias el mapa o los ArUco
 
-Edita `ARUCO_REAL` en `src/slam_pkg/tools/generate_arena.py` (o reemplaza `maps/map.pgm`) y corre:
+Edita las medidas (`arena_boxes`, `CONVEYOR_H`, ...) o `ARUCO_REAL` en `src/slam_pkg/tools/generate_arena.py` y corre:
 
 ```bash
 python3 src/slam_pkg/tools/generate_arena.py --preview
 ```
-Regenera paredes, `config/aruco_map.yaml` y `worlds/e80.world`. El EKF lee el yaml solo.
+Regenera paredes, `maps/arena.pgm`, `config/aruco_map.yaml` y `worlds/e80.world`. El EKF lee el yaml solo.

@@ -2,19 +2,24 @@
 """
 generate_arena.py
 =================
-Genera el "gemelo digital" de la arena E80 para Gazebo Classic a partir del
-mapa SLAM real (maps/map.pgm):
+Genera el "gemelo digital" de la arena E80 para Gazebo Classic a partir de las
+medidas del plano CAD (todo son rectangulos):
 
-  1. models/maps/            -> paredes y estantes como cajas estaticas
-                                (es el model://maps que incluyen los .world)
-  2. config/aruco_map.yaml   -> posicion final de cada ArUco, pegado a la
-                                superficie de la pared del mapa. Lo leen
-                                poseKalmanSim (EKF) y este mismo script.
+  1. models/e80_walls/       -> paredes, estantes, bandas y puertas como cajas
+                                (es el model://e80_walls que incluyen los
+                                .world). No se llama "maps" a proposito:
+                                Gazebo busca primero en ~/.gazebo/models y un
+                                "maps" viejo ahi tapaba a este.
+  2. config/aruco_map.yaml   -> posicion final de cada ArUco, pegado a la cara
+                                de su pared. Lo lee poseKalmanSim (EKF).
   3. worlds/e80.world        -> mundo con suelo, luz, paredes y los ArUco
-                                en esas posiciones.
+                                en esas posiciones, mas una camara cenital
+                                (/top_view/image_raw) que ve toda la arena.
+  4. maps/arena.pgm, .yaml   -> el mismo plano como mapa, para nav_node_sim.
 
-Asi el mapa que usa la navegacion, el mundo de Gazebo y el mapa de
-landmarks del EKF salen del MISMO archivo y coinciden por construccion.
+El CAD y los ArUco del robot real comparten marco: coinciden a 1.5 cm o menos.
+maps/map.pgm (el mapa SLAM, con las deformaciones del LiDAR) y
+maps/corridors.pgm (los corredores del A*) son del robot real: aqui no se tocan.
 
 Uso (desde la raiz de slam_pkg):
     python3 tools/generate_arena.py            # regenera todo
@@ -35,15 +40,69 @@ import yaml
 
 PKG = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
-RES = 0.01             # m por pixel del map.pgm
+RES = 0.01             # m por pixel de los mapas
 ORIGIN_COL = 21        # celdas  (= origin_x de nav_node_pb / nav_node_sim)
 ORIGIN_ROW = 83        # celdas  (= origin_y)
+MAP_SHAPE = (590, 409)  # mismo tamano que map.pgm y corridors.pgm
 
-CELL = 0.02            # tamano de celda para las cajas (m)
-WALL_H = 0.40          # alto de paredes y estantes (los ArUco van a z=0.20)
-MIN_BLOB_PX = 40       # manchas mas chicas que esto son ruido del SLAM
 MARKER_Z = 0.20
-MARKER_GAP = 0.004     # separacion del panel a la pared (m)
+MARKER_GAP = 0.002     # separacion del panel a la pared (m)
+MARKER_SIZE = 0.15     # lado del panel (m)
+WALLS_MODEL = 'e80_walls'
+
+# camara cenital: alta y con poco angulo para que casi no haya perspectiva
+TOP_CAM_Z = 12.0
+TOP_CAM_MARGIN = 0.15  # m alrededor de la arena
+TOP_CAM_H = 960        # px de alto; el ancho sale de la proporcion de la arena
+
+# ─────────────────────────────────────────────────────────────────
+#  plano de la arena (m). Interior: x 0..W, y 0..L
+# ─────────────────────────────────────────────────────────────────
+W, L = 3.658, 4.850
+T = 0.015              # grosor de pared
+WALL_H = 0.42
+SHELF_H = 0.30
+DOOR_H = 0.27          # alto del hueco de las puertas; arriba va el dintel
+# Bandas: el CAD dice 0.30, pero en la arena real son bajas y no tapan el
+# ArUco 1. Tienen que pasar de 0.11, el plano del LiDAR, para que las vea.
+CONVEYOR_H = 0.12
+BAY_DEPTH = 0.623      # fondo de las bahias de entrega
+
+COLORS = {'wall': (0.88, 0.88, 0.90), 'shelf': (0.62, 0.66, 0.74),
+          'conveyor': (0.30, 0.32, 0.36)}
+
+BAYS = [(1.933, 2.293), (2.443, 2.803), (2.953, 3.313)]    # puertas D2, D3, D4
+OPENINGS = [(0.600, 1.402)] + BAYS                         # huecos en la pared y=0
+
+
+def arena_boxes():
+    """Lista de cajas (tipo, x0, y0, x1, y1, z0, z1)."""
+    b = [('wall', -T, -T, 0.0, L + T, 0.0, WALL_H),
+         ('wall', W, -T, W + T, L + T, 0.0, WALL_H),
+         ('wall', 0.0, L, W, L + T, 0.0, WALL_H)]
+    # pared y=0 con sus huecos y dinteles
+    x = 0.0
+    for a, c in OPENINGS:
+        b.append(('wall', x, -T, a, 0.0, 0.0, WALL_H))
+        b.append(('wall', a, -T, c, 0.0, DOOR_H, WALL_H))
+        x = c
+    b.append(('wall', x, -T, W, 0.0, 0.0, WALL_H))
+    # bahias detras de las puertas
+    for a, c in BAYS:
+        b += [('wall', a - T, -BAY_DEPTH, a, -T, 0.0, WALL_H),
+              ('wall', c, -BAY_DEPTH, c + T, -T, 0.0, WALL_H),
+              ('wall', a - T, -BAY_DEPTH - T, c + T, -BAY_DEPTH, 0.0, WALL_H)]
+    b += [('shelf', x0, y0, x1, y1, 0.0, SHELF_H) for x0, y0, x1, y1 in (
+        (0.0, 2.020, 0.1105, 3.200),            # laterales
+        (3.5475, 2.020, W, 3.200),
+        (1.106, 2.500, 1.327, 3.550),           # centrales (ArUco 5 a 8)
+        (2.287, 2.500, 2.508, 3.550),
+        (1.3475, 1.400, 2.3975, 1.621))]        # horizontal
+    b += [('conveyor', x0, y0, x0 + 0.170, L, 0.0, CONVEYOR_H) for x0, y0 in (
+        (0.850, 4.505), (1.120, 4.505), (1.778, 4.505),
+        (2.198, 4.389), (2.618, 4.389), (3.038, 4.389))]
+    return b
+
 
 # ArUco de la arena real (poseKalman.py del robot real).
 # yaw = hacia donde MIRA la cara del marcador (hacia dentro de la arena).
@@ -63,175 +122,73 @@ ARUCO_REAL = {
 
 
 # ─────────────────────────────────────────────────────────────────
-#  mapa
+#  ArUco: pegar cada marcador a la cara de su pared
 # ─────────────────────────────────────────────────────────────────
 
-def load_occupancy(path):
-    img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
-    if img is None:
-        raise FileNotFoundError(path)
-    occ = (img < 128).astype(np.uint8)
-    # quita manchas sueltas del SLAM
-    n, lab, stats, _ = cv2.connectedComponentsWithStats(occ, connectivity=8)
-    keep = np.zeros(n, dtype=bool)
-    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= MIN_BLOB_PX
-    occ = keep[lab].astype(np.uint8)
-    # cierra huecos chicos en las paredes
-    occ = cv2.morphologyEx(occ, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
-    return occ
+def snap_marker(boxes, x, y, yaw, search=0.03):
+    """Mueve el marcador sobre su normal hasta la cara de la pared (los yaw son
+    multiplos de 90 grados). None si no hay pared a menos de `search`."""
+    nx, ny = round(math.cos(yaw)), round(math.sin(yaw))
+    best = None
+    for _, x0, y0, x1, y1, z0, z1 in boxes:
+        if not z0 <= MARKER_Z <= z1:
+            continue
+        if nx:
+            d, inside = ((x1 if nx > 0 else x0) - x) * nx, y0 <= y <= y1
+        else:
+            d, inside = ((y1 if ny > 0 else y0) - y) * ny, x0 <= x <= x1
+        if inside and abs(d) <= search and (best is None or d > best):
+            best = d
+    if best is None:
+        return None
+    return x + (best + MARKER_GAP) * nx, y + (best + MARKER_GAP) * ny, yaw
 
 
 def w2px(x, y):
-    return x / RES + ORIGIN_COL, y / RES + ORIGIN_ROW
+    return int(round(x / RES + ORIGIN_COL)), int(round(y / RES + ORIGIN_ROW))
 
 
-def px2w(col, row):
-    return (col - ORIGIN_COL) * RES, (row - ORIGIN_ROW) * RES
-
-
-def interior_mask(occ, start=(0.35, 0.35)):
-    """Celdas libres alcanzables desde donde arranca el robot (= dentro de la arena)."""
-    free = (occ == 0).astype(np.uint8)
-    n, lab = cv2.connectedComponents(free, connectivity=4)
-    c, r = w2px(*start)
-    region = lab[int(round(r)), int(round(c))]
-    if region == 0:
-        raise RuntimeError('El punto de arranque del robot cae sobre una pared del mapa')
-    return lab == region
-
-
-def in_mask(mask, x, y):
-    c, r = w2px(x, y)
-    c, r = int(round(c)), int(round(r))
-    if not (0 <= r < mask.shape[0] and 0 <= c < mask.shape[1]):
-        return False
-    return bool(mask[r, c])
-
-
-def is_occ(occ, x, y):
-    c, r = w2px(x, y)
-    c, r = int(round(c)), int(round(r))
-    if not (0 <= r < occ.shape[0] and 0 <= c < occ.shape[1]):
-        return True        # fuera del mapa = pared
-    return bool(occ[r, c])
-
-
-# ─────────────────────────────────────────────────────────────────
-#  ArUco: pegar cada marcador a la superficie de su pared
-# ─────────────────────────────────────────────────────────────────
-
-def snap_marker(occ, interior, x, y, yaw, search=0.40, step=0.005):
-    """Mueve el marcador sobre su normal hasta la frontera pared(atras)->interior(enfrente).
-    Devuelve (x, y, yaw, desplazamiento) o None si no hay pared cerca."""
-    nx, ny = math.cos(yaw), math.sin(yaw)
-    best = None
-    s = -search
-    while s <= search:
-        px, py = x + s * nx, y + s * ny
-        front_free = in_mask(interior, px + 0.01 * nx, py + 0.01 * ny)
-        behind_wall = is_occ(occ, px - 0.02 * nx, py - 0.02 * ny)
-        if front_free and behind_wall and (best is None or abs(s) < abs(best)):
-            best = s
-        s += step
-    if best is None:
-        return None
-    sx = x + (best + MARKER_GAP) * nx
-    sy = y + (best + MARKER_GAP) * ny
-    return sx, sy, yaw, best
-
-
-def add_backing(occ, x, y, yaw, half_w=0.11, thick=0.05):
-    """Pone un pedazo de pared detras del panel (donde el SLAM no vio pared)."""
-    nx, ny = math.cos(yaw), math.sin(yaw)
-    tx, ty = -ny, nx
-    for a in np.arange(-half_w, half_w + 1e-9, RES / 2):
-        for d in np.arange(MARKER_GAP, MARKER_GAP + thick, RES / 2):
-            c, r = w2px(x + a * tx - d * nx, y + a * ty - d * ny)
-            c, r = int(round(c)), int(round(r))
-            if 0 <= r < occ.shape[0] and 0 <= c < occ.shape[1]:
-                occ[r, c] = 1
-
-
-def carve_in_front(occ, x, y, yaw, half_w=0.09, depth=0.12):
-    """Libera las celdas justo enfrente del panel para que nada lo tape."""
-    nx, ny = math.cos(yaw), math.sin(yaw)
-    tx, ty = -ny, nx
-    for a in np.arange(-half_w, half_w + 1e-9, RES / 2):
-        for d in np.arange(0.0, depth, RES / 2):
-            px, py = x + a * tx + d * nx, y + a * ty + d * ny
-            c, r = w2px(px, py)
-            c, r = int(round(c)), int(round(r))
-            if 0 <= r < occ.shape[0] and 0 <= c < occ.shape[1]:
-                occ[r, c] = 0
-
-
-# ─────────────────────────────────────────────────────────────────
-#  paredes -> cajas
-# ─────────────────────────────────────────────────────────────────
-
-def to_cells(occ):
-    k = int(round(CELL / RES))
-    H, W = occ.shape
-    Hc, Wc = H // k, W // k
-    blocks = occ[:Hc * k, :Wc * k].reshape(Hc, k, Wc, k).mean(axis=(1, 3))
-    return blocks >= 0.35, k
-
-
-def greedy_boxes(cells):
-    """Une celdas ocupadas en rectangulos grandes (menos cajas = Gazebo mas rapido)."""
-    cells = cells.copy()
-    H, W = cells.shape
-    boxes = []
-    for r in range(H):
-        c = 0
-        while c < W:
-            if not cells[r, c]:
-                c += 1
-                continue
-            c2 = c
-            while c2 + 1 < W and cells[r, c2 + 1]:
-                c2 += 1
-            r2 = r
-            while r2 + 1 < H and cells[r2 + 1, c:c2 + 1].all():
-                r2 += 1
-            cells[r:r2 + 1, c:c2 + 1] = False
-            boxes.append((r, c, r2, c2))
-            c = c2 + 1
-    return boxes
-
-
-def boxes_to_world(boxes, k):
-    out = []
-    for r, c, r2, c2 in boxes:
-        col0, col1 = c * k, (c2 + 1) * k          # en pixeles del map.pgm
-        row0, row1 = r * k, (r2 + 1) * k
-        x0, y0 = px2w(col0 - 0.5, row0 - 0.5)
-        x1, y1 = px2w(col1 - 0.5, row1 - 0.5)
-        out.append(((x0 + x1) / 2, (y0 + y1) / 2, abs(x1 - x0), abs(y1 - y0)))
-    return out
+def rasterize(boxes):
+    """Mapa 0 = ocupado, 255 = libre. Los dinteles no cuentan: se pasa por abajo."""
+    img = np.full(MAP_SHAPE, 255, np.uint8)
+    for _, x0, y0, x1, y1, z0, _ in boxes:
+        if z0 == 0.0:
+            cv2.rectangle(img, w2px(x0, y0), w2px(x1, y1), 0, -1)
+    return img
 
 
 # ─────────────────────────────────────────────────────────────────
 #  escritura de archivos
 # ─────────────────────────────────────────────────────────────────
 
-def write_walls_model(boxes_w, out_dir):
+def write_map(img, out_dir):
+    cv2.imwrite(os.path.join(out_dir, 'arena.pgm'), img)
+    with open(os.path.join(out_dir, 'arena.yaml'), 'w') as f:
+        f.write('# Generado por tools/generate_arena.py. No editar a mano.\n')
+        yaml.safe_dump({'image': 'arena.pgm', 'resolution': RES,
+                        'origin': [-ORIGIN_COL * RES, -ORIGIN_ROW * RES, 0.0],
+                        'negate': 0, 'occupied_thresh': 0.65,
+                        'free_thresh': 0.196}, f, sort_keys=False)
+
+
+def write_walls_model(boxes, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, 'model.config'), 'w') as f:
-        f.write('<?xml version="1.0"?>\n<model>\n  <name>maps</name>\n'
-                '  <version>2.0</version>\n  <sdf version="1.6">model.sdf</sdf>\n'
+        f.write('<?xml version="1.0"?>\n<model>\n  <name>e80_walls</name>\n'
+                '  <version>3.0</version>\n  <sdf version="1.6">model.sdf</sdf>\n'
                 '  <author><name>generate_arena.py</name></author>\n'
-                '  <description>Paredes y estantes de la arena E80, generados '
-                'desde el mapa SLAM real (maps/map.pgm).</description>\n</model>\n')
-    parts = ['<?xml version="1.0"?>\n<sdf version="1.6">\n  <model name="maps">\n'
+                '  <description>Paredes, estantes, bandas y puertas de la arena '
+                'E80, con las medidas del plano CAD.</description>\n</model>\n')
+    parts = ['<?xml version="1.0"?>\n<sdf version="1.6">\n  <model name="e80_walls">\n'
              '    <static>true</static>\n    <link name="walls">\n']
-    for i, (cx, cy, sx, sy) in enumerate(boxes_w):
-        geo = f'<box><size>{sx:.3f} {sy:.3f} {WALL_H:.3f}</size></box>'
-        pose = f'{cx:.4f} {cy:.4f} {WALL_H / 2:.3f} 0 0 0'
+    for i, (kind, x0, y0, x1, y1, z0, z1) in enumerate(boxes):
+        geo = f'<box><size>{x1 - x0:.4f} {y1 - y0:.4f} {z1 - z0:.3f}</size></box>'
+        pose = f'{(x0 + x1) / 2:.4f} {(y0 + y1) / 2:.4f} {(z0 + z1) / 2:.3f} 0 0 0'
+        rgb = ' '.join(f'{c:.2f}' for c in COLORS[kind])
         parts.append(
             f'      <collision name="c{i}"><pose>{pose}</pose><geometry>{geo}</geometry></collision>\n'
             f'      <visual name="v{i}"><pose>{pose}</pose><geometry>{geo}</geometry>'
-            f'<material><ambient>0.55 0.55 0.6 1</ambient><diffuse>0.7 0.7 0.75 1</diffuse>'
+            f'<material><ambient>{rgb} 1</ambient><diffuse>{rgb} 1</diffuse>'
             f'</material></visual>\n')
     parts.append('    </link>\n  </model>\n</sdf>\n')
     with open(os.path.join(out_dir, 'model.sdf'), 'w') as f:
@@ -258,7 +215,48 @@ def write_aruco_yaml(markers, path):
         yaml.safe_dump(data, f, sort_keys=False)
 
 
-def write_world(markers, path, name='e80'):
+def arena_bounds(boxes):
+    return (min(b[1] for b in boxes), min(b[2] for b in boxes),
+            max(b[3] for b in boxes), max(b[4] for b in boxes))
+
+
+def top_camera_sdf(bounds):
+    """Camara fija que ve toda la arena desde arriba (+x a la derecha, +y
+    arriba, igual que la ventana del EKF) y pose inicial de la ventana de Gazebo."""
+    x0, y0, x1, y1 = bounds
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    w, h = x1 - x0 + 2 * TOP_CAM_MARGIN, y1 - y0 + 2 * TOP_CAM_MARGIN
+    img_w = int(round(TOP_CAM_H * w / h / 2)) * 2
+    # la distancia es al tope de las paredes, que es lo que mas se abre
+    fov = 2 * math.atan(w / 2 / (TOP_CAM_Z - WALL_H))
+    return f'''    <gui>
+      <camera name="user_camera">
+        <pose>{cx:.3f} {cy:.3f} 10.5 0 1.5707 1.5708</pose>
+      </camera>
+    </gui>
+    <model name="top_camera">
+      <static>true</static>
+      <pose>{cx:.3f} {cy:.3f} {TOP_CAM_Z:.2f} 0 1.570796 1.570796</pose>
+      <link name="link">
+        <sensor type="camera" name="top_camera_sensor">
+          <camera>
+            <horizontal_fov>{fov:.5f}</horizontal_fov>
+            <image><width>{img_w}</width><height>{TOP_CAM_H}</height><format>R8G8B8</format></image>
+            <clip><near>0.1</near><far>30</far></clip>
+          </camera>
+          <always_on>true</always_on>
+          <update_rate>15</update_rate>
+          <plugin name="top_camera_driver" filename="libgazebo_ros_camera.so">
+            <camera_name>top_view</camera_name>
+            <frame_name>top_camera</frame_name>
+          </plugin>
+        </sensor>
+      </link>
+    </model>
+'''
+
+
+def write_world(markers, bounds, path, name='e80'):
     inc = []
     for i, (x, y, yaw) in sorted(markers.items()):
         r, p, yw = marker_rpy(yaw)
@@ -282,67 +280,54 @@ def write_world(markers, path, name='e80'):
     <include><uri>model://sun</uri></include>
     <include><uri>model://ground_plane</uri></include>
     <include>
-      <uri>model://maps</uri>
+      <uri>model://{WALLS_MODEL}</uri>
       <pose>0 0 0 0 0 0</pose>
     </include>
-{''.join(inc)}  </world>
+{top_camera_sdf(bounds)}{''.join(inc)}  </world>
 </sdf>
 '''
     with open(path, 'w') as f:
         f.write(world)
 
 
-def save_preview(occ, boxes_w, markers, path):
-    img = cv2.cvtColor((1 - occ) * 255, cv2.COLOR_GRAY2BGR)
-    img = (img * 0.35 + 165).astype(np.uint8)
-    for cx, cy, sx, sy in boxes_w:
-        c0, r0 = w2px(cx - sx / 2, cy - sy / 2)
-        c1, r1 = w2px(cx + sx / 2, cy + sy / 2)
-        cv2.rectangle(img, (int(c0), int(r0)), (int(c1), int(r1)), (60, 60, 60), -1)
+def save_preview(img, markers, path):
+    img = cv2.cvtColor(np.where(img == 0, 60, 250).astype(np.uint8), cv2.COLOR_GRAY2BGR)
     for i, (x, y, yaw) in markers.items():
-        c, r = w2px(x, y)
-        p0 = (int(c), int(r))
-        p1 = (int(c + 18 * math.cos(yaw)), int(r + 18 * math.sin(yaw)))
+        p0 = w2px(x, y)
+        p1 = w2px(x + 0.18 * math.cos(yaw), y + 0.18 * math.sin(yaw))
         cv2.arrowedLine(img, p0, p1, (0, 0, 255), 2, tipLength=0.35)
-        cv2.putText(img, str(i), (p0[0] + 4, p0[1] - 4), cv2.FONT_HERSHEY_SIMPLEX,
-                    0.45, (0, 0, 200), 1, cv2.LINE_AA)
-    sc, sr = w2px(0.35, 0.35)
-    cv2.circle(img, (int(sc), int(sr)), 6, (200, 0, 200), -1)
-    cv2.imwrite(path, cv2.resize(img, None, fx=1.5, fy=1.5, interpolation=cv2.INTER_NEAREST))
+    cv2.circle(img, w2px(0.35, 0.35), 6, (200, 0, 200), -1)
+    img = cv2.resize(img[::-1], None, fx=1.5, fy=1.5, interpolation=cv2.INTER_NEAREST)
+    for i, (x, y, yaw) in markers.items():      # +y hacia arriba, como en Gazebo
+        c, r = w2px(x + 0.10 * math.cos(yaw) + 0.05, y + 0.10 * math.sin(yaw) + 0.05)
+        cv2.putText(img, str(i), (int(c * 1.5), int((MAP_SHAPE[0] - r) * 1.5)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 200), 1, cv2.LINE_AA)
+    cv2.imwrite(path, img)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--map', default=os.path.join(PKG, 'maps', 'map.pgm'))
     ap.add_argument('--preview', action='store_true')
     a = ap.parse_args()
 
-    occ = load_occupancy(a.map)
-
-    interior = interior_mask(occ)
+    boxes = arena_boxes()
     markers = {}
     for i, (x, y, yaw) in ARUCO_REAL.items():
-        s = snap_marker(occ, interior, x, y, yaw)
-        if s is None:
-            print(f'  ArUco {i:2d}: sin pared en el mapa -> se le pone soporte en ({x:.3f}, {y:.3f})')
-            add_backing(occ, x, y, yaw)
-            markers[i] = (x, y, yaw)
-        else:
-            sx, sy, syaw, d = s
-            print(f'  ArUco {i:2d}: ({x:.3f}, {y:.3f}) -> ({sx:.3f}, {sy:.3f})  [{d * 100:+.1f} cm]')
-            markers[i] = (sx, sy, syaw)
-        carve_in_front(occ, *markers[i])
+        m = snap_marker(boxes, x, y, yaw)
+        if m is None:
+            raise SystemExit(f'ArUco {i}: no hay pared a menos de 3 cm de ({x}, {y})')
+        print(f'  ArUco {i:2d}: ({x:.3f}, {y:.3f}) -> ({m[0]:.3f}, {m[1]:.3f})')
+        markers[i] = m
 
-    cells, k = to_cells(occ)
-    boxes_w = boxes_to_world(greedy_boxes(cells), k)
-    print(f'  {len(boxes_w)} cajas de pared')
-
-    write_walls_model(boxes_w, os.path.join(PKG, 'models', 'maps'))
+    img = rasterize(boxes)
+    write_map(img, os.path.join(PKG, 'maps'))
+    write_walls_model(boxes, os.path.join(PKG, 'models', WALLS_MODEL))
     write_aruco_yaml(markers, os.path.join(PKG, 'config', 'aruco_map.yaml'))
-    write_world(markers, os.path.join(PKG, 'worlds', 'e80.world'))
+    write_world(markers, arena_bounds(boxes), os.path.join(PKG, 'worlds', 'e80.world'))
     if a.preview:
-        save_preview(occ, boxes_w, markers, os.path.join(PKG, 'tools', 'arena_preview.png'))
-    print('Listo: models/maps, config/aruco_map.yaml, worlds/e80.world')
+        save_preview(img, markers, os.path.join(PKG, 'tools', 'arena_preview.png'))
+    print(f'Listo: {len(boxes)} cajas, maps/arena, models/e80_walls, '
+          'config/aruco_map.yaml, worlds/e80.world')
 
 
 if __name__ == '__main__':
