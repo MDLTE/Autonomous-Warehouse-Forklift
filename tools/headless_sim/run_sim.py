@@ -1,6 +1,6 @@
 """Corre nav_node_sim + poseKalmanSim + mission_manager (codigo real del
 workspace) en lazo cerrado contra un mundo 2D hecho con las MISMAS paredes que
-Gazebo (models/maps/model.sdf) y los MISMOS ArUco (config/aruco_map.yaml).
+Gazebo (models/e80_walls/model.sdf) y los MISMOS ArUco (config/aruco_map.yaml).
 
 Uso (desde la raiz del workspace): python3 tools/headless_sim/run_sim.py [--route tour|docks] [--obstacles] [--no-ekf]
                         [--no-noise] [--tmax 400] [--out prefix]
@@ -40,14 +40,16 @@ rng = np.random.default_rng(A.seed)
 RES, X0, Y0 = 0.01, -0.40, -1.00
 W, H = int(4.8 / RES), int(6.4 / RES)
 occ = np.zeros((H, W), bool)
-sdf = open(os.path.join(SRC, 'slam_pkg', 'models', 'maps', 'model.sdf')).read()
+sdf = open(os.path.join(SRC, 'slam_pkg', 'models', 'e80_walls', 'model.sdf')).read()
 for pose, size in re.findall(
         r'<collision[^>]*><pose>([^<]*)</pose><geometry><box><size>([^<]*)</size>', sdf):
-    cx, cy = map(float, pose.split()[:2]); sx, sy = map(float, size.split()[:2])
+    cx, cy, cz = map(float, pose.split()[:3]); sx, sy, sz = map(float, size.split())
+    if cz - sz / 2 > 0.01:
+        continue                                    # dintel: se pasa por abajo
     c0, c1 = int((cx - sx / 2 - X0) / RES), int(math.ceil((cx + sx / 2 - X0) / RES))
     r0, r1 = int((cy - sy / 2 - Y0) / RES), int(math.ceil((cy + sy / 2 - Y0) / RES))
     occ[max(r0, 0):r1, max(c0, 0):c1] = True
-OBST = [(0.56, 2.05), (2.94, 2.40), (1.55, 3.96)]  # mismos que sim_nav.launch.py
+OBST = [(0.56, 1.50), (2.94, 2.40), (1.55, 3.96)]  # mismos que sim_nav.launch.py
 if A.obstacles:
     yy, xx = np.mgrid[0:H, 0:W]
     for ox, oy in OBST:
@@ -104,7 +106,7 @@ ekf = poseKalmanSim.PoseKalmanSimNode()
 mis = mission_manager.MissionManager()
 
 # ── bitacora ─────────────────────────────────────────────────────────
-truth, est, dr, events = [], [], [], []
+truth, est, dr, anch, events = [], [], [], [], []
 ekf_out = {}
 fr.SIM.subs.setdefault('/odom_ekf', []).append(
     lambda m: ekf_out.update(x=m.pose.pose.position.x, y=m.pose.pose.position.y,
@@ -187,7 +189,8 @@ while fr.SIM.t < A.tmax:
         truth.append((fr.SIM.t, st['x'], st['y'], st['th']))
         if ekf_out:
             est.append((fr.SIM.t, ekf_out['x'], ekf_out['y'], ekf_out['th']))
-        dr.append((fr.SIM.t, *ekf.odo))
+        dr.append((fr.SIM.t, *ekf.odo_raw))
+        anch.append((fr.SIM.t, *ekf.odo))
     if mis.done and nav.state == 'IDLE':
         break
 
@@ -198,6 +201,8 @@ Te = T[-k:]; Ee = E[-k:]
 pe = np.hypot(Te[:, 1] - Ee[:, 1], Te[:, 2] - Ee[:, 2])
 he = np.degrees(np.abs(np.arctan2(np.sin(Te[:, 3] - Ee[:, 3]), np.cos(Te[:, 3] - Ee[:, 3]))))
 dre = np.hypot(T[:, 1] - D[:, 1], T[:, 2] - D[:, 2])
+C = np.array(anch)
+ce = np.hypot(T[:, 1] - C[:, 1], T[:, 2] - C[:, 2])
 reached = [s for s in status if s[1] == 'AREA_REACHED']
 nopath = [s for s in status if s[1] == 'NO_PATH']
 errors = [l for l in fr.SIM.log if l[2] == 'ERROR']
@@ -211,6 +216,9 @@ res = dict(route=A.route, obstacles=A.obstacles, nav_odom='/odom' if A.no_ekf el
            ekf_head_err_mean_deg=round(float(he.mean()), 1),
            dead_reckoning_final_err_cm=round(100 * float(dre[-1]), 1),
            dead_reckoning_max_err_cm=round(100 * float(dre.max()), 1),
+           anchored_odom_err_mean_cm=round(100 * float(ce.mean()), 1),
+           anchored_odom_err_max_cm=round(100 * float(ce.max()), 1),
+           odom_anchors=sum(1 for l in fr.SIM.log if 'ArUco recuperado' in l[3]),
            avoid_events=sum(1 for l in fr.SIM.log if 'switching to DWA' in l[3]),
            dwa_stuck=sum(1 for l in fr.SIM.log if 'DWA stuck' in l[3]),
            errors=len(errors))
