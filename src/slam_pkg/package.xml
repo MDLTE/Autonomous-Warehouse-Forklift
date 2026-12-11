@@ -3,7 +3,7 @@
 <package format="3">
   <name>slam_pkg</name>
   <version>0.1.0</version>
-  <description>Simulacion en Gazebo de la arena E80 (gemelo digital del mapa SLAM real), mapeo y utilidades de mapas</description>
+  <description>Simulacion en Gazebo de la arena E80 (gemelo digital con las medidas del CAD), mapeo y utilidades de mapas</description>
   <maintainer email="patricio@todo.todo">patricio</maintainer>
   <license>MIT</license>
 
@@ -14,6 +14,7 @@
 
   <exec_depend>gazebo_ros</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>image_tools</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
   <exec_depend>python3-opencv</exec_depend>
