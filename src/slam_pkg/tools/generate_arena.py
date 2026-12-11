@@ -341,7 +341,7 @@ def main():
     write_aruco_yaml(markers, os.path.join(PKG, 'config', 'aruco_map.yaml'))
     write_world(markers, os.path.join(PKG, 'worlds', 'e80.world'))
     if a.preview:
-        save_preview(occ, boxes_w, markers, os.path.join(PKG, 'arena_preview.png'))
+        save_preview(occ, boxes_w, markers, os.path.join(PKG, 'tools', 'arena_preview.png'))
     print('Listo: models/maps, config/aruco_map.yaml, worlds/e80.world')
 
 

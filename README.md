@@ -120,7 +120,7 @@ The EKF **is** the robot's odometry source: it publishes `/odom`, while logos an
 | **`puzzlebot_ros`** | Localization, perception & alignment | `poseKalman.py` (EKF), `aruco_detector.py`, `qr_detector.py`, `qr_alignment_node.py`, `door_align.py` |
 | **`nav_pkg`** | Global + local navigation | `nav_node_pb.py`, `astar.py`, `dwa.py` |
 | **`logo_detection`** | YOLOv8 bay-door logo detection | `logo_detection.py` |
-| **`slam_pkg`** | Gazebo simulation & mapping | `occupancy_grid.py` (log-odds), `MCL.py` (particle filter), `mapping_node.py`, `map_io.py` |
+| **`slam_pkg`** | Gazebo simulation (digital twin) & mapping | `sim_nav.launch.py`, `tools/generate_arena.py`, `occupancy_grid.py` (log-odds), `MCL.py` (particle filter), `map_io.py` |
 | **`voice_commands`** | HMM/MFCC voice control | `voice_node.py` |
 | **`botoni_ui`** | Web dashboard | `web_server.py`, `ngrok_node.py` |
 
@@ -173,7 +173,29 @@ ros2 run nav_pkg nav_node_puzzlebot      # A* + DWA navigation
 ```
 </details>
 
-> **Note:** a few launch paths currently assume the workspace lives at `~/ros2_ws`. Adjust them if you clone elsewhere.
+---
+
+## 🖥️ Simulation (Gazebo)
+
+The full navigation and localization stack runs in **Gazebo Classic** on a **digital twin of the real arena**: the walls are generated from the robot's own SLAM map, and every ArUco landmark is placed on the matching wall face, so the navigation map, the simulated world and the EKF landmark map all come from the same file.
+
+![Arena generated from the SLAM map](docs/media/arena_map.png)
+
+```bash
+sudo apt install ros-humble-gazebo-ros-pkgs
+colcon build --symlink-install && source install/setup.bash
+
+ros2 launch slam_pkg sim_nav.launch.py                    # full mission tour
+ros2 launch slam_pkg sim_nav.launch.py route:=docks       # visit the three loading bays
+ros2 launch slam_pkg sim_nav.launch.py obstacles:=true    # add cylinders to exercise DWA
+ros2 launch slam_pkg sim_nav.launch.py mission:=false     # click goals on the map window
+```
+
+What runs: `aruco_detector_sim` (ArUco + `solvePnP`) → `poseKalmanSim` (EKF, publishes `/odom_ekf`) → `nav_node_sim` (A* + DWA on live LiDAR) ← `mission_manager` (goal sequence). Simulated odometry noise (`odom_noise:=true`, on by default) makes dead-reckoning drift so the EKF correction is visible: orange = odometry only, blue = EKF.
+
+To regenerate the arena after editing the map or the marker list: `python3 src/slam_pkg/tools/generate_arena.py --preview`.
+
+> The full pick-and-place mission in simulation (`warehouse_demo.launch.py`, QR pallets and bay doors) is **experimental** and not yet validated end to end.
 
 ---
 
