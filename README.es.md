@@ -118,7 +118,7 @@ El EKF **es** la fuente de odometría del robot: publica `/odom`, mientras que l
 | **`puzzlebot_ros`** | Localización, percepción y alineación | `poseKalman.py` (EKF), `aruco_detector.py`, `qr_detector.py`, `qr_alignment_node.py`, `door_align.py` |
 | **`nav_pkg`** | Navegación global + local | `nav_node_pb.py`, `astar.py`, `dwa.py` |
 | **`logo_detection`** | Detección de logos con YOLOv8 | `logo_detection.py` |
-| **`slam_pkg`** | Simulación Gazebo y mapeo | `occupancy_grid.py` (log-odds), `MCL.py` (filtro de partículas), `mapping_node.py`, `map_io.py` |
+| **`slam_pkg`** | Simulación Gazebo (gemelo digital) y mapeo | `sim_nav.launch.py`, `tools/generate_arena.py`, `occupancy_grid.py` (log-odds), `MCL.py` (filtro de partículas), `map_io.py` |
 | **`voice_commands`** | Control por voz HMM/MFCC | `voice_node.py` |
 | **`botoni_ui`** | Dashboard web | `web_server.py`, `ngrok_node.py` |
 
@@ -149,7 +149,29 @@ ros2 launch botoni_main botoni_main.launch.py
 
 El script de lanzamiento imprime la URL del dashboard (`http://<ip-del-robot>:5173`) al arrancar.
 
-> **Nota:** algunas rutas de los launch asumen que el workspace está en `~/ros2_ws`. Ajústalas si lo clonas en otro lado.
+---
+
+## 🖥️ Simulación (Gazebo)
+
+Todo el stack de navegación y localización corre en **Gazebo Classic** sobre un **gemelo digital de la arena real**: las paredes se generan desde el mapa SLAM del propio robot y cada ArUco se coloca sobre la cara de su pared, así que el mapa de navegación, el mundo simulado y el mapa de landmarks del EKF salen del mismo archivo.
+
+![Arena generada desde el mapa SLAM](docs/media/arena_map.png)
+
+```bash
+sudo apt install ros-humble-gazebo-ros-pkgs
+colcon build --symlink-install && source install/setup.bash
+
+ros2 launch slam_pkg sim_nav.launch.py                    # recorrido completo
+ros2 launch slam_pkg sim_nav.launch.py route:=docks       # visita las tres puertas
+ros2 launch slam_pkg sim_nav.launch.py obstacles:=true    # cilindros para probar el DWA
+ros2 launch slam_pkg sim_nav.launch.py mission:=false     # metas con clic en el mapa
+```
+
+Qué corre: `aruco_detector_sim` (ArUco + `solvePnP`) → `poseKalmanSim` (EKF, publica `/odom_ekf`) → `nav_node_sim` (A* + DWA con el LiDAR) ← `mission_manager` (secuencia de metas). El ruido de odometría simulado (`odom_noise:=true`, activo por defecto) hace que la odometría pura se desvíe y se vea la corrección del EKF: naranja = solo odometría, azul = EKF.
+
+Para regenerar la arena después de editar el mapa o la lista de marcadores: `python3 src/slam_pkg/tools/generate_arena.py --preview`.
+
+> La misión completa de pick-and-place en simulación (`warehouse_demo.launch.py`, pallets con QR y puertas) es **experimental** y todavía no se valida de punta a punta.
 
 ---
 

@@ -30,3 +30,8 @@ Thumbs.db
 *.bag
 *.db3
 *.rosbag
+*.bak
+*.code-workspace
+
+# vista previa que genera slam_pkg/tools/generate_arena.py --preview
+src/slam_pkg/tools/arena_preview.png
