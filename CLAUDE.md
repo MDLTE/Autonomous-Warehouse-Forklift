@@ -101,6 +101,20 @@ nav_node_sim ──/nav_status (AREA_REACHED | NO_PATH)──> mission_manager
 - [ ] Sim nivel 2 (misión completa con pallets y puertas): reacomodar pallets y
       puertas, que hoy chocan con la geometría del mapa real.
 
+## Seguridad (el repo es PÚBLICO)
+
+- Nunca escribas en el código ni en commits: contraseñas, tokens (GitHub, ngrok,
+  APIs), la contraseña del hotspot del robot, correos o teléfonos personales.
+  Van en variables de entorno o en archivos fuera del repo (`~/.config/...`, `.env`
+  ignorado por git).
+- `ngrok` toma su token de su propia config (`ngrok config add-authtoken`), no
+  del repo. Mantenlo así.
+- Antes de cada commit revisa `git diff --staged` buscando secretos o datos
+  personales. Si algo se subió por error, avisa: hay que rotar la credencial,
+  borrarla del archivo no basta (queda en el historial).
+- No agregues datos de otras personas (fotos, grabaciones, nombres) sin que lo
+  confirme Marcelo.
+
 ## Reglas de trabajo
 
 - Commits chicos, mensaje en español que diga qué y por qué.
