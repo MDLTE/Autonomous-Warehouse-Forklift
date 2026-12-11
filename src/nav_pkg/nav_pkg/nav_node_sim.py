@@ -255,7 +255,10 @@ class NavNode(Node):
         qz = msg.pose.pose.orientation.z
         qw = msg.pose.pose.orientation.w
         self.robot_theta  = self.quaternion_to_yaw(qx, qy, qz, qw)
-        now = time.monotonic()
+        # dt con el timestamp del mensaje (tiempo de sim si use_sim_time);
+        # si no trae stamp, reloj de la compu
+        st = msg.header.stamp
+        now = st.sec + st.nanosec * 1e-9 if (st.sec or st.nanosec) else time.monotonic()
         if self._last_odom_t is not None:
             self.odom_dt = min(max(now - self._last_odom_t, 1e-3), 0.5)
         self._last_odom_t = now

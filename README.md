@@ -193,6 +193,12 @@ ros2 launch slam_pkg sim_nav.launch.py mission:=false     # click goals on the m
 
 What runs: `aruco_detector_sim` (ArUco + `solvePnP`) → `poseKalmanSim` (EKF, publishes `/odom_ekf`) → `nav_node_sim` (A* + DWA on live LiDAR) ← `mission_manager` (goal sequence). Simulated odometry noise (`odom_noise:=true`, on by default) makes dead-reckoning drift so the EKF correction is visible: orange = odometry only, blue = EKF.
 
+Headless check of the same nodes (no ROS, no Gazebo), tour mission with simulated odometry error: EKF stays within ~6 cm on average while odometry alone drifts over 1.5 m.
+
+![EKF vs odometry](docs/media/ekf_vs_odometry.png)
+
+Reproduce it with `python3 tools/headless_sim/run_sim.py` (see [tools/headless_sim](tools/headless_sim/README.md)).
+
 To regenerate the arena after editing the map or the marker list: `python3 src/slam_pkg/tools/generate_arena.py --preview`.
 
 > The full pick-and-place mission in simulation (`warehouse_demo.launch.py`, QR pallets and bay doors) is **experimental** and not yet validated end to end.

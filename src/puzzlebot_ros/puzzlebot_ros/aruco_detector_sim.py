@@ -231,7 +231,7 @@ class ArucoDetectorSim(Node):
         tvec  = tvecs[order[0]]
         reproj_err = float(errs[order[0]])
 
-        tx = float(tvec[0]); ty = float(tvec[1]); tz = float(tvec[2])
+        tx, ty, tz = (float(v) for v in np.ravel(tvec))   # (3,1) -> 3 floats
 
         range_xz = math.sqrt(tx * tx + tz * tz)             # horizontal -> EKF
         range_3d = math.sqrt(tx * tx + ty * ty + tz * tz)   # euclidiano (ref MCR2)
