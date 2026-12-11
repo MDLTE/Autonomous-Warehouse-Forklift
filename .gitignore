@@ -36,3 +36,11 @@ Thumbs.db
 # vista previa que genera slam_pkg/tools/generate_arena.py --preview
 src/slam_pkg/tools/arena_preview.png
 tools/headless_sim/out/
+
+# credenciales: nunca al repo
+.env
+.env.*
+*.key
+*.pem
+ngrok.yml
+secrets/
