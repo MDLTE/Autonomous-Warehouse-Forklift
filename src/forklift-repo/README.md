@@ -1,0 +1,210 @@
+<div align="center">
+
+# 🦾 Autonomous Warehouse Forklift
+
+### A fully autonomous differential-drive forklift built on ROS 2
+
+**English** · [Español](README.es.md)
+
+![ROS 2](https://img.shields.io/badge/ROS%202-Humble-22314E?logo=ros&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-4.x-5C3EE8?logo=opencv&logoColor=white)
+![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-111111)
+![License](https://img.shields.io/badge/License-MIT-3FB950)
+
+<em>EKF localization · A*/DWA navigation · ArUco &amp; QR pose estimation · YOLOv8 perception · distributed ROS 2</em>
+
+<br/>
+
+<!-- ▼▼▼ MEDIA — see the "Capture checklist" at the bottom of this file ▼▼▼ -->
+![Autonomous forklift demo](docs/media/hero.gif)
+<!-- ▲▲▲ replace docs/media/hero.gif with your clip (sim or RViz, 5–10 s loop) ▲▲▲ -->
+
+</div>
+
+---
+
+## Overview
+
+This is the full software stack for an autonomous warehouse forklift — a differential-drive robot that **picks up a pallet, reads a QR code to learn its destination, drives to the right loading bay, and drops the pallet off**, all on its own.
+
+The robot localizes itself with an **Extended Kalman Filter** that fuses wheel odometry with ArUco landmark detections, plans collision-free paths with **A\* + Dynamic Window Approach** on live LiDAR, and uses a **YOLOv8** perception stack to recognize bay-door logos. Everything runs as a distributed **ROS 2** system split across an onboard NVIDIA Jetson and a compute laptop.
+
+> Built as an engineering capstone project at Tecnológico de Monterrey.
+
+---
+
+## ✨ Highlights
+
+| Area | What it does |
+|------|--------------|
+| **Localization** | EKF fusing encoder odometry + ArUco landmarks with a range–bearing observation model, χ² innovation gating, and distance-adaptive measurement noise over an 11-marker map |
+| **Navigation** | A\* global planning on an occupancy grid + DWA local obstacle avoidance driving **forward**, with an adaptive prediction horizon and a self-filter that ignores the forklift's own forks |
+| **QR pose & pallet pickup** | WeChat QR decoder with `solvePnP` (IPPE), automatic marker-size detection (9 cm vs 4.5 cm), and a dedicated alignment controller for insertion |
+| **Bay-door perception** | YOLOv8 logo detection with vote accumulation; distance estimated from bounding-box height (robust to viewing angle) and projected to the map via the EKF pose |
+| **Coordination** | A finite-state machine orchestrates the full pick-and-place mission and multiplexes velocity commands between the nav, QR, and alignment controllers |
+| **Operator UI** | A web dashboard (rosbridge + live video) for monitoring and manual override, reachable over the robot's own hotspot |
+
+---
+
+## 🧭 How it works — the mission
+
+```
+  ┌──────────┐    ┌──────────────┐    ┌──────────────┐    ┌───────────────┐
+  │  NAV GET │ →  │  ALIGN GET   │ →  │   NAV LOGO   │ →  │  ALIGN LOGO   │
+  │ Rack/Dock│    │ QR → company │    │ drive to bay │    │ logo align +  │
+  │          │    │ + fork pickup│    │  (by company)│    │ fork drop-off │
+  └──────────┘    └──────────────┘    └──────────────┘    └───────────────┘
+```
+
+1. **Navigate to source** — the forklift drives to the rack or dock and approaches the pallet.
+2. **Identify & pick up** — it decodes the pallet's QR code to learn the destination company (e.g. *Emezon*, *Walmar*, *Popsi*), aligns, and lifts the pallet.
+3. **Navigate to destination** — it plans a path to that company's loading bay.
+4. **Align & drop off** — it detects the bay-door logo with YOLOv8, aligns precisely, and sets the pallet down.
+
+A finite-state machine (`botoni_master`) drives this sequence and can pause, resume, or jump between steps from the dashboard or by voice command.
+
+---
+
+## 🏗️ System architecture
+
+```mermaid
+flowchart TD
+    subgraph SENS[" Sensors "]
+        CAM[Camera C920<br/>compressed JPEG]
+        LID[2D LiDAR]
+        ENC[Wheel encoders]
+    end
+
+    subgraph PERC[" Perception "]
+        ARU[aruco_detector<br/>solvePnP · IPPE]
+        QRD[qr_detector<br/>WeChat + IPPE]
+        LOG[logo_detection<br/>YOLOv8]
+    end
+
+    subgraph EST[" State estimation "]
+        EKF[poseKalman<br/>EKF · range–bearing<br/>χ² gating]
+    end
+
+    subgraph BRAIN[" Coordination "]
+        FSM[botoni_master<br/>finite-state machine]
+    end
+
+    subgraph CTRL[" Planning &amp; control "]
+        NAV[nav_node<br/>A* + DWA]
+        QRA[qr_alignment]
+        DOR[door_align]
+    end
+
+    CAM --> ARU & QRD & LOG
+    LID --> NAV
+    ENC --> EKF
+    ARU --> EKF
+    QRD --> EKF & QRA
+    LOG --> EKF & DOR
+    EKF -->|/odom| FSM
+    FSM -->|/fsm_cmd| NAV & QRA & DOR
+    NAV & QRA & DOR -->|/cmd_vel · muxed| BASE[Robot base]
+    FSM -.->|rosbridge| UI[Web dashboard<br/>+ live video]
+```
+
+The EKF **is** the robot's odometry source: it publishes `/odom`, while logos and QR codes (whose positions are unknown) are projected into the world with the current estimate and used for bay-door mapping — they never corrupt the filter.
+
+---
+
+## 📦 Packages
+
+| Package | Role | Key modules |
+|---------|------|-------------|
+| **`botoni_main`** | Mission FSM — the brain | `botoni_fsm_node.py` |
+| **`puzzlebot_ros`** | Localization, perception & alignment | `poseKalman.py` (EKF), `aruco_detector.py`, `qr_detector.py`, `qr_alignment_node.py`, `door_align.py` |
+| **`nav_pkg`** | Global + local navigation | `nav_node_pb.py`, `astar.py`, `dwa.py` |
+| **`logo_detection`** | YOLOv8 bay-door logo detection | `logo_detection.py` |
+| **`slam_pkg`** | Gazebo simulation & mapping | `occupancy_grid.py` (log-odds), `MCL.py` (particle filter), `mapping_node.py`, `map_io.py` |
+| **`voice_commands`** | HMM/MFCC voice control | `voice_node.py` |
+| **`botoni_ui`** | Web dashboard | `web_server.py`, `ngrok_node.py` |
+
+---
+
+## 🛠️ Tech stack
+
+- **Framework:** ROS 2 Humble · Python 3.10
+- **Computer vision:** OpenCV (ArUco, `solvePnP` IPPE, WeChat QR), Ultralytics YOLOv8
+- **Estimation & planning:** Extended Kalman Filter, A\*, Dynamic Window Approach, Monte-Carlo Localization (sim)
+- **Compute:** NVIDIA Jetson (sensor drivers) + laptop (perception & navigation), FastDDS over UDP
+- **UI:** rosbridge · web_video_server
+
+---
+
+## 🚀 Getting started
+
+> Tested on Ubuntu 22.04 + ROS 2 Humble.
+
+```bash
+# 1. Clone into a ROS 2 workspace
+mkdir -p ~/ros2_ws && cd ~/ros2_ws
+git clone https://github.com/MDLTE/Autonomous-Warehouse-Forklift.git .
+
+# 2. Python dependencies
+pip install ultralytics opencv-python numpy scipy
+
+# 3. ROS dependencies
+sudo apt install ros-humble-rosbridge-suite ros-humble-web-video-server
+
+# 4. Build
+colcon build --symlink-install
+source install/setup.bash
+
+# 5. Launch the full stack (real robot)
+ros2 launch botoni_main botoni_main.launch.py
+```
+
+The launch script prints the dashboard URL (`http://<robot-ip>:5173`) on startup.
+
+<details>
+<summary><b>Run individual nodes</b></summary>
+
+```bash
+ros2 run puzzlebot_ros poseKalman        # EKF localization
+ros2 run puzzlebot_ros aruco_detector    # ArUco perception
+ros2 run puzzlebot_ros qr_detector       # QR perception
+ros2 run logo_detection logo_detection   # YOLOv8 bay-door logos
+ros2 run nav_pkg nav_node_puzzlebot      # A* + DWA navigation
+```
+</details>
+
+> **Note:** a few launch paths currently assume the workspace lives at `~/ros2_ws`. Adjust them if you clone elsewhere.
+
+---
+
+## 🔩 Hardware
+
+- **Drive:** differential-drive base with front-mounted forks (drives forward; camera and forks lead)
+- **Onboard:** NVIDIA Jetson — sensor drivers + Wi-Fi hotspot
+- **Compute:** laptop (RTX-class GPU) for perception and navigation
+- **Camera:** Logitech C920, 1280×720, calibrated (intrinsics + distortion)
+- **Sensing:** 2D LiDAR · wheel encoders
+- **Markers:** `DICT_4X4_50` ArUco map (96 mm) · printed QR codes (9 cm / 4.5 cm)
+
+---
+
+## 🎥 Demo gallery
+
+| Localization (EKF) | Navigation (A\* + DWA) |
+|:---:|:---:|
+| ![EKF](docs/media/ekf.gif) | ![Navigation](docs/media/navigation.gif) |
+| **Perception (ArUco · QR · YOLO)** | **Operator dashboard** |
+| ![Perception](docs/media/perception.png) | ![Dashboard](docs/media/dashboard.png) |
+
+---
+
+## 👤 Author
+
+**Marcelo De La Torre Esquinca** — Robotics & Digital Systems Engineer
+[LinkedIn](https://linkedin.com/in/marcelodltorre) · [GitHub](https://github.com/MDLTE)
+
+---
+
+<div align="center">
+<sub>Licensed under the MIT License — see <a href="LICENSE">LICENSE</a>.</sub>
+</div>

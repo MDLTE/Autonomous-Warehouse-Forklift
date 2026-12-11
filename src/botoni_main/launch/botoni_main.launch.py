@@ -97,15 +97,13 @@ def generate_launch_description():
             ),
         ]),
 
-        # ── 9. FSM principal ─────────────────────────────────────────────────
+# ──9. FSM principal ──
         TimerAction(period=6.0, actions=[
-            Node(
-                package='botoni_main',
-                executable='botoni_fsm',
+            ExecuteProcess(
+                cmd=['python3', '/home/marcelo/ros2_ws/src/botoni_main/botoni_main/botoni_fsm_node.py'],
                 name='botoni_master',
                 output='screen',
                 emulate_tty=True,
             ),
         ]),
-
     ])
