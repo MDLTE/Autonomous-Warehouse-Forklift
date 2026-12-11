@@ -1,0 +1,49 @@
+# Generado por tools/generate_arena.py. No editar a mano:
+# cambia ARUCO_REAL en el script y vuelve a correrlo.
+frame: world (= map de nav_node_pb, origen de celdas 21,83 @ 1 cm)
+marker_size_m: 0.15
+markers:
+  0:
+    x: 0.069
+    y: 3.835
+    yaw_deg: 0.0
+  1:
+    x: 2.03
+    y: 4.549
+    yaw_deg: -90.0
+  2:
+    x: 3.5805
+    y: 3.835
+    yaw_deg: 180.0
+  3:
+    x: 3.4905
+    y: 1.046
+    yaw_deg: 180.0
+  4:
+    x: -0.076
+    y: 1.046
+    yaw_deg: 0.0
+  5:
+    x: 2.3795
+    y: 2.346
+    yaw_deg: -90.0
+  6:
+    x: 1.243
+    y: 2.491
+    yaw_deg: -90.0
+  7:
+    x: 1.243
+    y: 3.439
+    yaw_deg: 90.0
+  8:
+    x: 2.3795
+    y: 3.379
+    yaw_deg: 90.0
+  9:
+    x: 0.365
+    y: -0.056
+    yaw_deg: 90.0
+  10:
+    x: 2.8755
+    y: 0.0
+    yaw_deg: 90.0
