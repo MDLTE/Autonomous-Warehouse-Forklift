@@ -16,9 +16,9 @@
 
 <br/>
 
-<!-- ▼▼▼ MEDIA — see the "Capture checklist" at the bottom of this file ▼▼▼ -->
-![Autonomous forklift demo](docs/media/hero.gif)
-<!-- ▲▲▲ replace docs/media/hero.gif with your clip (sim or RViz, 5–10 s loop) ▲▲▲ -->
+<img src="docs/media/hero.gif" alt="The real robot carrying a pallet across the arena" width="340"/>
+
+<sub>The physical robot carrying a pallet through the warehouse arena.</sub>
 
 </div>
 
@@ -175,6 +175,8 @@ ros2 run nav_pkg nav_node_puzzlebot      # A* + DWA navigation
 
 ---
 
+<a id="simulation"></a>
+
 ## 🖥️ Simulation (Gazebo)
 
 The full navigation and localization stack runs in **Gazebo Classic** on a **digital twin of the real arena**: walls, shelves, conveyors and loading bays are generated from the arena's CAD dimensions, which share a coordinate frame with the real robot's ArUco landmarks (they agree to within 1.5 cm). The simulated world, the map shown by the navigation node and the EKF landmark map all come from the same script, and A* plans on the same corridors as the real robot.
@@ -219,11 +221,21 @@ To regenerate the arena after editing the map or the marker list: `python3 src/s
 
 ## 🎥 Demo gallery
 
-| Localization (EKF) | Navigation (A\* + DWA) |
+### Real robot
+
+| Pallet pickup (test arena) | Bay recognition with YOLOv8 (robot camera) |
 |:---:|:---:|
-| ![EKF](docs/media/ekf.gif) | ![Navigation](docs/media/navigation.gif) |
-| **Perception (ArUco · QR · YOLO)** | **Operator dashboard** |
-| ![Perception](docs/media/perception.png) | ![Dashboard](docs/media/dashboard.png) |
+| ![Pallet pickup](docs/media/pallet_pickup.gif) | ![YOLOv8 detecting the delivery bays](docs/media/perception_yolo.gif) |
+| The forklift lines up with the QR-tagged pallet, lifts it and drives off. | The onboard camera classifies each bay (white / yellow / red truck) at 84–95 % confidence while an ArUco landmark is in view. |
+
+### Simulation
+
+See the [Simulation](#simulation) section for the arena and the EKF-vs-odometry result.
+<!-- Pendiente de grabar (cuando existan, agregarlas aquí):
+     docs/media/sim_navigation.gif  → Gazebo + mapa de navegación, misión tour
+     docs/media/sim_avoidance.gif   → obstacles:=true, el DWA esquivando
+     docs/media/sim_ekf.gif         → ventana del EKF (azul) vs odometría (naranja)
+     docs/media/dashboard.png       → captura del dashboard web -->
 
 ---
 
