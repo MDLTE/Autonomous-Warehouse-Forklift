@@ -26,7 +26,7 @@ setup(
         ('share/' + package_name + '/worlds', glob('worlds/*.world')),
         ('share/' + package_name + '/maps', glob('maps/*')),
         ('share/' + package_name + '/config', glob('config/*')),
-        *tree('models'),          # robot, paredes (model://maps), obstaculos
+        *tree('models'),          # robot, paredes (model://e80_walls), obstaculos
         *tree('aruco_models'),    # ArUco 0-10, QR, pallets, puertas
     ],
     install_requires=['setuptools'],

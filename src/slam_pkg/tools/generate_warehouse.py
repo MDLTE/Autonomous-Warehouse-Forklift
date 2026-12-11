@@ -190,7 +190,7 @@ def build_world():
              f'    <background>0.7 0.7 0.7 1</background>\n  </scene>\n\n'
              f'  <include><uri>model://sun</uri></include>\n'
              f'  <include><uri>model://ground_plane</uri></include>\n'
-             f'  <include><uri>model://maps</uri><pose>0 0 0 0 0 0</pose></include>\n\n'
+             f'  <include><uri>model://e80_walls</uri><pose>0 0 0 0 0 0</pose></include>\n\n'
              f'{body}\n\n</world>\n</sdf>\n')
     write(os.path.join(OUT_ROOT, "worlds", "e80_warehouse.world"), world)
 

@@ -177,9 +177,9 @@ ros2 run nav_pkg nav_node_puzzlebot      # A* + DWA navigation
 
 ## 🖥️ Simulation (Gazebo)
 
-The full navigation and localization stack runs in **Gazebo Classic** on a **digital twin of the real arena**: the walls are generated from the robot's own SLAM map, and every ArUco landmark is placed on the matching wall face, so the navigation map, the simulated world and the EKF landmark map all come from the same file.
+The full navigation and localization stack runs in **Gazebo Classic** on a **digital twin of the real arena**: walls, shelves, conveyors and loading bays are generated from the arena's CAD dimensions, which share a coordinate frame with the real robot's ArUco landmarks (they agree to within 1.5 cm). The simulated world, the map shown by the navigation node and the EKF landmark map all come from the same script, and A* plans on the same corridors as the real robot.
 
-![Arena generated from the SLAM map](docs/media/arena_map.png)
+![Arena generated from the CAD dimensions, with the ArUco landmarks](docs/media/arena_map.png)
 
 ```bash
 sudo apt install ros-humble-gazebo-ros-pkgs
@@ -189,11 +189,12 @@ ros2 launch slam_pkg sim_nav.launch.py                    # full mission tour
 ros2 launch slam_pkg sim_nav.launch.py route:=docks       # visit the three loading bays
 ros2 launch slam_pkg sim_nav.launch.py obstacles:=true    # add cylinders to exercise DWA
 ros2 launch slam_pkg sim_nav.launch.py mission:=false     # click goals on the map window
+# a fixed overhead camera covers the whole arena on /top_view/image_raw
 ```
 
-What runs: `aruco_detector_sim` (ArUco + `solvePnP`) → `poseKalmanSim` (EKF, publishes `/odom_ekf`) → `nav_node_sim` (A* + DWA on live LiDAR) ← `mission_manager` (goal sequence). Simulated odometry noise (`odom_noise:=true`, on by default) makes dead-reckoning drift so the EKF correction is visible: orange = odometry only, blue = EKF.
+What runs: `aruco_detector_sim` (ArUco + `solvePnP`) → `poseKalmanSim` (EKF, publishes `/odom_ekf`) → `nav_node_sim` (A* + DWA on live LiDAR) ← `mission_manager` (goal sequence). Simulated odometry noise (`odom_noise:=true`, on by default) makes dead-reckoning drift. While the ArUco landmarks give a reliable pose, the odometry is re-anchored to the EKF, so when they go out of view it only accumulates error from the last good fix: orange = odometry, blue = EKF.
 
-Headless check of the same nodes (no ROS, no Gazebo), tour mission with simulated odometry error: EKF stays within ~6 cm on average while odometry alone drifts over 1.5 m.
+Headless check of the same nodes (no ROS, no Gazebo), tour mission with simulated odometry error: EKF error averages ~1.4 cm, while odometry that is never corrected drifts over 1 m. In Gazebo the same tour averages ~2.6 cm.
 
 ![EKF vs odometry](docs/media/ekf_vs_odometry.png)
 

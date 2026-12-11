@@ -51,7 +51,7 @@ No cambies nodos del robot real sin decirlo: ya funcionaron en hardware.
 colcon build --symlink-install && source install/setup.bash
 ros2 launch slam_pkg sim_nav.launch.py            # misión "tour"
 #   route:=docks  loop:=true  obstacles:=true  mission:=false (clic en el mapa)
-#   use_ekf:=false  odom_noise:=false  gui:=false  views:=false
+#   use_ekf:=false  odom_noise:=false  gui:=false  views:=false  top_view:=false
 ```
 
 Pruebas rápidas sin ROS (correr después de tocar nav, EKF o mission_manager):
@@ -81,8 +81,14 @@ nav_node_sim ──/nav_status (AREA_REACHED | NO_PATH)──> mission_manager
   más chica, así que el PGM se ve "de cabeza".
 - **Las paredes de Gazebo y los ArUco se generan**, no se editan a mano:
   `python3 src/slam_pkg/tools/generate_arena.py --preview` regenera
-  `models/maps/`, `config/aruco_map.yaml` y `worlds/e80.world`. El EKF lee el yaml.
+  `models/e80_walls/`, `maps/arena.pgm`, `config/aruco_map.yaml` y `worlds/e80.world`.
+  El EKF lee el yaml. Las medidas son las del CAD, en rectángulos (`arena_boxes`).
+- `maps/map.pgm` (SLAM) es solo del robot real; `nav_node_sim` usa `maps/arena.pgm`.
+  `corridors.pgm` (A*) lo comparten los dos.
+- Las bandas miden 0.12 m de alto: no tapan el ArUco 1 y pasan el plano del LiDAR (0.11).
   Para mover un ArUco cambia `ARUCO_REAL` en ese script.
+- Gazebo busca primero en `~/.gazebo/models`: un modelo con el mismo nombre ahí tapa
+  al del repo. Por eso las paredes se llaman `e80_walls` (no `maps`).
 - `/odom` de Gazebo ya viene en **coordenadas del mundo** (no empieza en 0).
 - `aruco_detector_sim` publica `yaw_deg` positivo = marcador a la derecha; el EKF
   usa `bearing = -yaw` (convención ROS, izquierda positiva).
@@ -93,9 +99,9 @@ nav_node_sim ──/nav_status (AREA_REACHED | NO_PATH)──> mission_manager
 ## Estado y pendientes
 
 - [x] Sim nivel 1 arreglada y validada **sin ROS** (headless): 5/5 metas, 0 choques,
-      EKF ~6 cm de error promedio.
-- [ ] **Correrla en Gazebo de verdad** y corregir lo que salga (nunca se ha corrido
-      en Gazebo después de los arreglos).
+      EKF ~1.4 cm de error promedio.
+- [x] Corrida en Gazebo (`tour`, con y sin obstáculos): 5/5 metas, EKF ~2.6 cm promedio
+      y 7.7 cm máx. en el tour, los 11 ArUco se detectan. Falta `docks` en Gazebo.
 - [ ] Grabar video/GIFs para el README: faltan `docs/media/hero.gif`, `ekf.gif`,
       `navigation.gif`, `perception.png`, `dashboard.png`.
 - [ ] Sim nivel 2 (misión completa con pallets y puertas): reacomodar pallets y

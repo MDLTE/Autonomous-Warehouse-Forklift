@@ -10,7 +10,7 @@
 
   <include><uri>model://sun</uri></include>
   <include><uri>model://ground_plane</uri></include>
-  <include><uri>model://maps</uri><pose>0 0 0 0 0 0</pose></include>
+  <include><uri>model://e80_walls</uri><pose>0 0 0 0 0 0</pose></include>
 
   <include>
     <uri>model://aruco_4</uri>
