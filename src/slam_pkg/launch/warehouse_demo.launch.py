@@ -4,6 +4,10 @@ warehouse_demo.launch.py
 ========================
 Demo COMPLETA del montacargas en simulacion, manejable desde la interfaz web.
 
+ESTADO: EXPERIMENTAL (nivel 2). Nunca se probo de punta a punta. La
+simulacion que si se valido es sim_nav.launch.py (navegacion + EKF + ArUco).
+Pallets y puertas estan en posiciones aproximadas: revisalos en Gazebo.
+
 Reusa el pipeline real (FSM + UI + nav + qr_alignment + door_align + mux de
 /cmd_vel) y le pone sensores de simulacion:
   - Gazebo + e80_warehouse.world (estantes, pallets con QR, puertas con QR a la izq)
@@ -25,7 +29,7 @@ remap de /odom (usar la odometria directa de Gazebo) para aislar el problema.
 import os
 from launch import LaunchDescription
 from launch.actions import (IncludeLaunchDescription, TimerAction, ExecuteProcess,
-                            DeclareLaunchArgument)
+                            DeclareLaunchArgument, SetEnvironmentVariable)
 from launch.launch_description_sources import PythonLaunchDescriptionSource, AnyLaunchDescriptionSource
 from launch.substitutions import PathJoinSubstitution
 from launch_ros.actions import Node
@@ -38,19 +42,19 @@ SIM_TIME = {'use_sim_time': True}
 def generate_launch_description():
     pkg_slam   = get_package_share_directory('slam_pkg')
     pkg_gz_ros = get_package_share_directory('gazebo_ros')
-    pkg_tb3    = get_package_share_directory('turtlebot3_gazebo')
-
     world_path    = os.path.join(pkg_slam, 'worlds', 'e80_warehouse.world')
-    urdf_path     = os.path.join(pkg_tb3, 'urdf', 'turtlebot3_burger_cam.urdf')
     puzzlebot_sdf = os.path.join(pkg_slam, 'models', 'puzzlebot_cam', 'model.sdf')
-    with open(urdf_path) as f:
-        robot_desc = f.read()
+    model_path = ':'.join(filter(None, [
+        os.path.join(pkg_slam, 'models'),
+        os.path.join(pkg_slam, 'aruco_models'),
+        os.environ.get('GAZEBO_MODEL_PATH', '')]))
 
     # nav, qr_alignment y door_align consumen la pose del EKF como /odom
     odom_remap = [('/odom', '/odom_ekf')]
 
     return LaunchDescription([
         DeclareLaunchArgument('ui', default_value='true'),
+        SetEnvironmentVariable('GAZEBO_MODEL_PATH', model_path),
 
         # ── Gazebo + robot ───────────────────────────────────────
         IncludeLaunchDescription(
@@ -60,8 +64,6 @@ def generate_launch_description():
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(pkg_gz_ros, 'launch', 'gzclient.launch.py'))),
-        Node(package='robot_state_publisher', executable='robot_state_publisher',
-             output='screen', parameters=[{**SIM_TIME, 'robot_description': robot_desc}]),
         Node(package='gazebo_ros', executable='spawn_entity.py',
              arguments=['-entity', 'puzzlebot', '-file', puzzlebot_sdf,
                         '-x', '0.35', '-y', '0.35', '-z', '0.02', '-Y', '0.0'],
