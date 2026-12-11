@@ -71,18 +71,22 @@ def generate_launch_description():
         ),
 
         # ── 6. Navegación ────────────────────────────────────────────────────
-        ExecuteProcess(
-            cmd=['python3', '/home/marcelo/ros2_ws/src/nav_pkg/nav_pkg/nav_node_pb.py'],
+        Node(
+            package='nav_pkg',
+            executable='nav_node_puzzlebot',
             name='nav_node',
             output='screen',
         ),
 
         # ── 7. Voice node ────────────────────────────────────────────────────
-        ExecuteProcess(
-             cmd=['python3', '/home/marcelo/ros2_ws/src/nav_pkg/nav_pkg/voice_node.py'],
-             name='voice_node',
-             output='screen',
-         ),
+        # NOTA: requiere arreglar el entry point en voice_commands/setup.py a
+        #   'voice_node = voice_commands.voice_node:main'
+        Node(
+            package='voice_commands',
+            executable='voice_node',
+            name='voice_node',
+            output='screen',
+        ),
 
         # ── 8. UI completa (web_server, rosbridge, video, ngrok) ─────────────
         TimerAction(period=4.0, actions=[
@@ -97,13 +101,15 @@ def generate_launch_description():
             ),
         ]),
 
-# ──9. FSM principal ──
+        # ── 9. FSM principal ─────────────────────────────────────────────────
         TimerAction(period=6.0, actions=[
-            ExecuteProcess(
-                cmd=['python3', '/home/marcelo/ros2_ws/src/botoni_main/botoni_main/botoni_fsm_node.py'],
+            Node(
+                package='botoni_main',
+                executable='botoni_fsm',
                 name='botoni_master',
                 output='screen',
                 emulate_tty=True,
             ),
         ]),
+
     ])

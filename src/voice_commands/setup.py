@@ -23,7 +23,7 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'voice_puzzlebot = voice_commands.voice_puzzlebot:main',
+            'voice_node = voice_commands.voice_node:main',
         ],
     },
 )

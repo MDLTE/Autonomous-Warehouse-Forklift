@@ -24,9 +24,6 @@ setup(
     entry_points={
         'console_scripts': [
             'logo_detection = logo_detection.logo_detection:main',
-            'logo_allignment = logo_detection.logo_allignment:main',
-            'logo_callibration = logo_detection.logo_callibration:main',
-            'logo_visual_callibration = logo_detection.logo_visual_callibration:main',
         ],
     },
 )
