@@ -20,6 +20,9 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
+            'qr_detector_sim = puzzlebot_ros.qr_detector_sim:main',
+            'fork_sim = puzzlebot_ros.fork_sim:main',
+            'enc_from_odom_sim = puzzlebot_ros.enc_from_odom_sim:main',
             'goto_point = puzzlebot_ros.goto_point:main',
             'kalman = puzzlebot_ros.kalman:main',
             'aruco_detector = puzzlebot_ros.aruco_detector:main',

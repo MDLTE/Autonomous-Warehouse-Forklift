@@ -1,0 +1,14 @@
+material qr_Emezon/Tex
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            texture_unit
+            {
+                texture qr_Emezon.png
+            }
+        }
+    }
+}

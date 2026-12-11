@@ -1,0 +1,14 @@
+material qr_Wolmar/Tex
+{
+    technique
+    {
+        pass
+        {
+            lighting off
+            texture_unit
+            {
+                texture qr_Wolmar.png
+            }
+        }
+    }
+}

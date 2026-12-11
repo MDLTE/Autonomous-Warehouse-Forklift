@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="door_Wolmar">
+    <static>true</static>
+    <link name="link">
+      <visual name="frameL"><pose>-0.45 0 0.5 0 0 0</pose><geometry><box><size>0.08 0.1 1.0</size></box></geometry><material><ambient>0.25 0.25 0.28 1</ambient><diffuse>0.3 0.3 0.33 1</diffuse></material></visual>
+      <visual name="frameR"><pose>0.45 0 0.5 0 0 0</pose><geometry><box><size>0.08 0.1 1.0</size></box></geometry><material><ambient>0.25 0.25 0.28 1</ambient><diffuse>0.3 0.3 0.33 1</diffuse></material></visual>
+      <visual name="lintel"><pose>0 0 1.0 0 0 0</pose><geometry><box><size>0.98 0.1 0.12</size></box></geometry><material><ambient>0.25 0.25 0.28 1</ambient><diffuse>0.3 0.3 0.33 1</diffuse></material></visual>
+      <collision name="col"><pose>0 0 0.5 0 0 0</pose><geometry><box><size>0.98 0.1 1.0</size></box></geometry></collision>
+    </link>
+  </model>
+</sdf>

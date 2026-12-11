@@ -907,7 +907,7 @@ function conectarVoiceWs(){
   voiceWs.onmessage=(e)=>{
     const[estado,palabra]=e.data.split(":");
     const label=$("karenLabel");
-    if(estado==="aceptado"){
+      if(estado==="aceptado"){
       label.textContent="▶ "+palabra;label.style.color="var(--live)";
       if(connected&&voicePub)voicePub.publish(new ROSLIB.Message({data:palabra}));
       const cmd=palabra.toUpperCase().trim();
@@ -1006,7 +1006,42 @@ $("mFlow").onclick=()=>{setMode("FLOW");sendUiCmd("SET_MODE",{mode:"FLOW"});if(c
 
 /* ── START / PAUSE ── */
 let running=false;
+
+// estados que se pueden ejecutar con un GOTO directo desde la burbuja
+const RUNNABLE_STATES=['NAV_GET','ALIGN_GET','NAV_LOGO','ALIGN_LOGO'];
+
 function doStart(){
+  const s = fsmData.state || 'STALL';
+
+  // Si hay un estado seleccionado en la máquina y el FSM está en reposo/pausa,
+  // ejecutar ESE estado vía GOTO en vez del START de misión completa.
+  if(RUNNABLE_STATES.includes(fsmSelectedNode) && ['STALL','IDLE','PAUSED'].includes(s)){
+
+    // los estados de logo necesitan empresa, si no T7:? y door_align gira en vano
+    if((fsmSelectedNode==='ALIGN_LOGO'||fsmSelectedNode==='NAV_LOGO')
+       && !selEmpresa && !fsmData.empresa && !fsmData.logo){
+      const badge=$('task-status-badge');
+      if(badge){badge.textContent='⚠ selecciona empresa primero';badge.style.color='var(--danger)';}
+      return;
+    }
+
+    // los estados auto necesitan FLOW: en MANUAL el mux corta /align/cmd_vel y el robot no se mueve
+    if(mode!=='FLOW'){
+      setMode('FLOW');
+      sendUiCmd('SET_MODE',{mode:'FLOW'});
+      if(connected){new ROSLIB.Topic({ros,name:'/ui_mode',messageType:'std_msgs/String'})
+        .publish(new ROSLIB.Message({data:'FLOW'}));}
+    }
+
+    gotoStep(fsmSelectedNode);
+    running=true;
+    const b=$("btnStartMid");
+    b.textContent="⏸ PAUSE"; b.classList.add("pause");
+    navigator.vibrate&&navigator.vibrate(20);
+    return;
+  }
+
+  // ── START / PAUSE normal (misión completa o resume) ──
   running=!running;
   const b=$("btnStartMid");
   b.textContent=running?"⏸ PAUSE":"▶ START";
@@ -1029,7 +1064,6 @@ function doStop(){
   navigator.vibrate&&navigator.vibrate(40);
 }
 [$("btnStopMid"),$("stopCab")].forEach(b=>b.addEventListener("pointerdown",doStop));
-
 /* ── JOYSTICK ── */
 let jx=0,jy=0,curNub=null;
 const ptr={};

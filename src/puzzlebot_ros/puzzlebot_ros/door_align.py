@@ -178,7 +178,6 @@ class DoorAlignNode(Node):
         # fork_status subscriber para esperar DONE antes de continuar
         self._fork_status_done = False
         self._waiting_fork     = False
-        self.create_subscription(String, '/fork_status', self._cb_fork_status, 10)
 
         # fork_status subscriber para esperar DONE antes de continuar
         self._fork_status_done = False
@@ -373,7 +372,7 @@ class DoorAlignNode(Node):
             self.stop_robot()
             return
 
-        if not det_fresh and self.state in ("SEARCH", "ALIGN"):
+        if not det_fresh and self.state in ("SEARCH", "ALIGN") and not self._waiting_fork:
             self.stop_robot()
             self.publish_status()
             return
@@ -413,12 +412,29 @@ class DoorAlignNode(Node):
         self.send(0.0, self.search_sign * self.search_w)
 
     def do_align(self, det, lost):
+        # --- Espera-quieto: si ya disparamos la horquilla, el robot se queda
+        #     COMPLETAMENTE detenido hasta fork_status=DONE. No vuelve a SEARCH
+        #     ni corrige yaw aunque pierda el logo de vista. ---
+        if self._waiting_fork:
+            self.stop_robot()
+            if self._fork_status_done:
+                self._waiting_fork = False
+                self._fork_status_done = False
+                self.approach_start_xy = self.odom_xy if self.have_odom else None
+                self.approach_ref_dist = self.distance_ema
+                self.approach_start_time = time.time()
+                self.state = "APPROACH"
+                mode = "odom" if self.have_odom else "visual (sin odom)"
+                self.get_logger().info(f"horquilla lista -> APPROACH ({mode}), avance {self.approach_travel_m:.2f}m")
+            return
+
         if lost:
             self.state = "SEARCH"
             self.search_flip_time = time.time()
             self.get_logger().warn("target perdido en ALIGN -> SEARCH")
             self.stop_robot()
             return
+
         err = self.door_yaw_ema
         wz = clamp(-self.kp_yaw_align * err, -self.max_w_align, self.max_w_align)
         self.send(0.0, wz)
@@ -426,27 +442,13 @@ class DoorAlignNode(Node):
             self.aligned_streak += 1
         else:
             self.aligned_streak = 0
+
         if self.aligned_streak >= self.align_hold_cycles:
-            if not self._waiting_fork:
-                # bajar horquilla a posición de entrada antes de avanzar
-                self.fork("rack_abajo_entrada")
-                self._fork_status_done = False
-                self._waiting_fork = True
-                self.get_logger().info("Alineado — bajando horquilla: rack_abajo_entrada")
-                return
-            if not self._fork_status_done:
-                # esperando DONE de fork_status
-                self.stop_robot()
-                return
-            # horquilla lista — arrancar avance
-            self._waiting_fork = False
+            self.fork("rack_abajo_entrada")
             self._fork_status_done = False
-            self.approach_start_xy = self.odom_xy if self.have_odom else None
-            self.approach_ref_dist = self.distance_ema
-            self.approach_start_time = time.time()
-            self.state = "APPROACH"
-            mode = "odom" if self.have_odom else "visual (sin odom)"
-            self.get_logger().info(f"horquilla lista -> APPROACH ({mode}), avance {self.approach_travel_m:.2f}m")
+            self._waiting_fork = True
+            self.stop_robot()
+            self.get_logger().info("Alineado — bajando horquilla: rack_abajo_entrada (quieto hasta DONE)")
 
     def do_approach(self, det, now):
         trav = self.traveled()
