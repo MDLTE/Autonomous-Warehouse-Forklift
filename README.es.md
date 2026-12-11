@@ -153,9 +153,9 @@ El script de lanzamiento imprime la URL del dashboard (`http://<ip-del-robot>:51
 
 ## 🖥️ Simulación (Gazebo)
 
-Todo el stack de navegación y localización corre en **Gazebo Classic** sobre un **gemelo digital de la arena real**: las paredes se generan desde el mapa SLAM del propio robot y cada ArUco se coloca sobre la cara de su pared, así que el mapa de navegación, el mundo simulado y el mapa de landmarks del EKF salen del mismo archivo.
+Todo el stack de navegación y localización corre en **Gazebo Classic** sobre un **gemelo digital de la arena real**: paredes, estantes, bandas y bahías se generan con las medidas del CAD de la arena, que comparte marco de coordenadas con los ArUco del robot real (coinciden a 1.5 cm o menos). El mundo simulado, el mapa que muestra la navegación y el mapa de landmarks del EKF salen del mismo script, y el A* planea sobre los mismos corredores que el robot real.
 
-![Arena generada desde el mapa SLAM](docs/media/arena_map.png)
+![Arena generada con las medidas del CAD y sus ArUco](docs/media/arena_map.png)
 
 ```bash
 sudo apt install ros-humble-gazebo-ros-pkgs
@@ -165,11 +165,12 @@ ros2 launch slam_pkg sim_nav.launch.py                    # recorrido completo
 ros2 launch slam_pkg sim_nav.launch.py route:=docks       # visita las tres puertas
 ros2 launch slam_pkg sim_nav.launch.py obstacles:=true    # cilindros para probar el DWA
 ros2 launch slam_pkg sim_nav.launch.py mission:=false     # metas con clic en el mapa
+# una cámara cenital fija ve toda la arena en /top_view/image_raw
 ```
 
-Qué corre: `aruco_detector_sim` (ArUco + `solvePnP`) → `poseKalmanSim` (EKF, publica `/odom_ekf`) → `nav_node_sim` (A* + DWA con el LiDAR) ← `mission_manager` (secuencia de metas). El ruido de odometría simulado (`odom_noise:=true`, activo por defecto) hace que la odometría pura se desvíe y se vea la corrección del EKF: naranja = solo odometría, azul = EKF.
+Qué corre: `aruco_detector_sim` (ArUco + `solvePnP`) → `poseKalmanSim` (EKF, publica `/odom_ekf`) → `nav_node_sim` (A* + DWA con el LiDAR) ← `mission_manager` (secuencia de metas). El ruido de odometría simulado (`odom_noise:=true`, activo por defecto) hace que la odometría se desvíe. Mientras los ArUco dan una pose confiable, la odometría se re-ancla al EKF, así que al perderlos solo acumula error desde la última corrección: naranja = odometría, azul = EKF.
 
-Prueba sin ROS ni Gazebo de los mismos nodos, misión tour con error de odometría simulado: el EKF se mantiene en ~6 cm de error promedio mientras la odometría sola se desvía más de 1.5 m.
+Prueba sin ROS ni Gazebo de los mismos nodos, misión tour con error de odometría simulado: el EKF promedia ~1.4 cm de error, mientras que la odometría sin corregir se desvía más de 1 m. En Gazebo el mismo recorrido promedia ~2.6 cm.
 
 ![EKF vs odometría](docs/media/ekf_vs_odometry.png)
 
