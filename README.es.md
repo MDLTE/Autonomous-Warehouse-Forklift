@@ -16,7 +16,9 @@
 
 <br/>
 
-![Demo del montacargas autónomo](docs/media/hero.gif)
+<img src="docs/media/hero.gif" alt="El robot real llevando un pallet por la arena" width="340"/>
+
+<sub>El robot físico llevando un pallet por la arena del almacén.</sub>
 
 </div>
 
@@ -151,6 +153,8 @@ El script de lanzamiento imprime la URL del dashboard (`http://<ip-del-robot>:51
 
 ---
 
+<a id="simulacion"></a>
+
 ## 🖥️ Simulación (Gazebo)
 
 Todo el stack de navegación y localización corre en **Gazebo Classic** sobre un **gemelo digital de la arena real**: paredes, estantes, bandas y bahías se generan con las medidas del CAD de la arena, que comparte marco de coordenadas con los ArUco del robot real (coinciden a 1.5 cm o menos). El mundo simulado, el mapa que muestra la navegación y el mapa de landmarks del EKF salen del mismo script, y el A* planea sobre los mismos corredores que el robot real.
@@ -190,6 +194,21 @@ Para regenerar la arena después de editar el mapa o la lista de marcadores: `py
 - **Cámara:** Logitech C920, 1280×720, calibrada (intrínsecos + distorsión)
 - **Sensado:** LiDAR 2D · encoders de rueda
 - **Marcadores:** mapa ArUco `DICT_4X4_50` (96 mm) · códigos QR impresos (9 cm / 4.5 cm)
+
+---
+
+## 🎥 Galería
+
+### Robot real
+
+| Recogida de pallet (arena de pruebas) | Reconocimiento de puertas con YOLOv8 (cámara del robot) |
+|:---:|:---:|
+| ![Recogida de pallet](docs/media/pallet_pickup.gif) | ![YOLOv8 detectando las puertas](docs/media/perception_yolo.gif) |
+| El montacargas se alinea con el pallet etiquetado con QR, lo levanta y se lo lleva. | La cámara del robot clasifica cada puerta (camión blanco / amarillo / rojo) con 84–95 % de confianza mientras ve un ArUco. |
+
+### Simulación
+
+La arena y el resultado EKF vs odometría están en la sección de [Simulación](#simulacion).
 
 ---
 
