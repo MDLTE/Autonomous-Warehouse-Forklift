@@ -12,10 +12,24 @@ import numpy as np
 import math
 import os
 import threading
+import time
 
-home          = os.path.expanduser('~')
-map_path      = os.path.join(home, 'ros2_ws', 'src', 'slam_pkg', 'maps', 'map')
-corridor_path = os.path.join(home, 'ros2_ws', 'src', 'slam_pkg', 'maps', 'corridors')
+
+def _maps_dir():
+    """maps/ instalado con slam_pkg; si no, el de ~/ros2_ws/src (como antes)."""
+    try:
+        from ament_index_python.packages import get_package_share_directory
+        d = os.path.join(get_package_share_directory('slam_pkg'), 'maps')
+        if os.path.isfile(os.path.join(d, 'map.yaml')):
+            return d
+    except Exception:
+        pass
+    return os.path.join(os.path.expanduser('~'), 'ros2_ws', 'src', 'slam_pkg', 'maps')
+
+
+MAPS_DIR      = _maps_dir()
+map_path      = os.path.join(MAPS_DIR, 'map')
+corridor_path = os.path.join(MAPS_DIR, 'corridors')
 
 
 class DWAFwd(DWA):
@@ -89,7 +103,8 @@ class DWAFwd(DWA):
         for v in v_values:
             for w in w_values:
                 trajectory = self.predict_trajectory(
-                    robot_x, robot_y, robot_theta, robot_v, robot_w, v, w
+                    robot_x, robot_y, robot_theta, robot_v, robot_w, v, w,
+                    self.predict_time
                 )
                 to_goal_cost  = self.to_goal_cost_gain  * self.calc_to_goal_cost(trajectory, goal)
                 speed_cost    = self.speed_cost_gain    * self.calc_speed_cost(trajectory)
@@ -110,8 +125,25 @@ class NavNode(Node):
     def __init__(self):
         super().__init__('nav_node_sim')
 
-        origin_x = 14 - 31
-        origin_y = 79 - 41
+        # origen del map.pgm en celdas. (21, 83) = mismo que nav_node_pb del
+        # robot real; el mundo e80 de Gazebo se genera con este mismo origen
+        # (slam_pkg/tools/generate_arena.py), asi que todo coincide.
+        # El valor viejo (14-31, 79-41) era de un mapa de sim que ya no existe.
+        self.declare_parameter('origin_col', 21)
+        self.declare_parameter('origin_row', 83)
+        # pose del EKF (/odom_ekf) o la odometria de Gazebo (/odom)
+        self.declare_parameter('odom_topic', '/odom_ekf')
+        # True: la odometria ya viene en coordenadas del mundo (Gazebo y el
+        # EKF lo hacen). False: empieza en 0 y hay que sumarle el arranque.
+        self.declare_parameter('odom_is_world', True)
+        self.declare_parameter('show_plot', True)
+        origin_x = int(self.get_parameter('origin_col').value)
+        origin_y = int(self.get_parameter('origin_row').value)
+        self.odom_topic    = str(self.get_parameter('odom_topic').value)
+        self.odom_is_world = bool(self.get_parameter('odom_is_world').value)
+        self.show_plot     = bool(self.get_parameter('show_plot').value)
+        self.get_logger().info(f'Mapas: {MAPS_DIR} | origen ({origin_x}, {origin_y}) | '
+                               f'odom: {self.odom_topic}')
 
         self.grid = load_map(map_path, origin_x=origin_x, origin_y=origin_y)
         try:
@@ -133,16 +165,18 @@ class NavNode(Node):
         except Exception:
             self.corridor_mask = None
 
+        # mismos puntos que usa el robot real (nav_node_pb / search_waypoints.json)
         self.locations = {
-            'A1': (0.50, 0.50),
-            'A2': (0.50, 1.50),
-            'A3': (0.50, 2.50),
-            'A4': (0.50, 3.50),
-            'B1': (1.50, 0.50),
-            'B2': (1.50, 1.50),
-            'B3': (1.50, 2.50),
-            'B4': (1.50, 3.50),
-            'HOME': (0.35, 0.35),
+            'HOME':       (0.35, 0.35),
+            'D2':         (2.03, 0.55),   # puertas de entrega
+            'D3':         (2.53, 0.61),
+            'D4':         (2.94, 0.59),
+            'CONVEYORS':  (2.41, 3.96),   # zona de pickup
+            'SHELF_R':    (2.94, 3.14),
+            'SHELF_C':    (1.89, 2.95),
+            'SHELF_L':    (0.56, 2.90),
+            'CENTER_TOP': (1.78, 1.89),
+            'CENTER_BOT': (1.92, 0.95),
         }
 
         self.goal           = None
@@ -183,7 +217,7 @@ class NavNode(Node):
         self.cmd_pub    = self.create_publisher(Twist,  '/cmd_vel',    10)
         self.status_pub = self.create_publisher(String, '/nav_status', 10)
         self.state_pub  = self.create_publisher(String, '/nav_state',  10)
-        self.odom_sub   = self.create_subscription(Odometry,  '/odom', self.odom_cb, 10)
+        self.odom_sub   = self.create_subscription(Odometry,  self.odom_topic, self.odom_cb, 10)
         self.scan_sub   = self.create_subscription(LaserScan, '/scan', self.scan_cb, 10)
         self.goal_sub      = self.create_subscription(String, '/nav_goal', self.goal_cb, 10)
         self.goal_pose_sub = self.create_subscription(Point,  '/nav_goal_pose', self.goal_pose_cb, 10)
@@ -194,11 +228,13 @@ class NavNode(Node):
         self.viz_lock    = threading.Lock()
         self.viz_counter = 0
         self.viz_needed  = True
-        self.fig, self.ax = plt.subplots()
-        self.fig.canvas.mpl_connect('button_press_event', self.on_map_click)
-        plt.ion()
-        plt.show(block=False)
-        plt.pause(0.1)
+        self._last_odom_t = None
+        if self.show_plot:
+            self.fig, self.ax = plt.subplots()
+            self.fig.canvas.mpl_connect('button_press_event', self.on_map_click)
+            plt.ion()
+            plt.show(block=False)
+            plt.pause(0.1)
 
         self.get_logger().info('Nav node SIM started — forward drive, A* + DWA, full LiDAR')
 
@@ -207,13 +243,26 @@ class NavNode(Node):
     # ═══════════════════════════════════════════════════════════════
 
     def odom_cb(self, msg: Odometry):
-        self.robot_x = msg.pose.pose.position.x + self.initial_x
-        self.robot_y = msg.pose.pose.position.y + self.initial_y
+        # antes se sumaba initial_x/y SIEMPRE, pero el plugin diff_drive de
+        # Gazebo y el EKF ya publican en coordenadas del mundo -> quedaba
+        # corrido 35 cm en x y en y.
+        off_x = 0.0 if self.odom_is_world else self.initial_x
+        off_y = 0.0 if self.odom_is_world else self.initial_y
+        self.robot_x = msg.pose.pose.position.x + off_x
+        self.robot_y = msg.pose.pose.position.y + off_y
         qx = msg.pose.pose.orientation.x
         qy = msg.pose.pose.orientation.y
         qz = msg.pose.pose.orientation.z
         qw = msg.pose.pose.orientation.w
         self.robot_theta  = self.quaternion_to_yaw(qx, qy, qz, qw)
+        now = time.monotonic()
+        if self._last_odom_t is not None:
+            self.odom_dt = min(max(now - self._last_odom_t, 1e-3), 0.5)
+        self._last_odom_t = now
+        if not self.odomReceived:
+            # primera lectura: sin salto de velocidad
+            self.prev_x, self.prev_y, self.prev_theta = (
+                self.robot_x, self.robot_y, self.robot_theta)
         self.odomReceived = True
         dx     = self.robot_x - self.prev_x
         dy     = self.robot_y - self.prev_y
@@ -275,6 +324,7 @@ class NavNode(Node):
         if self.path is None:
             self.get_logger().warn('No path found')
             self.state = 'IDLE'
+            self.publish_status('NO_PATH')
             return
         self.current_wp_idx = 0
         self.clear_counter  = 0
@@ -546,6 +596,8 @@ class NavNode(Node):
         plt.pause(0.001)
 
     def safe_visualize(self):
+        if not self.show_plot:
+            return
         if self.viz_needed:
             with self.viz_lock:
                 self.visualize()
@@ -562,7 +614,10 @@ def main(args=None):
     try:
         while rclpy.ok():
             node.safe_visualize()
-            plt.pause(0.05)
+            if node.show_plot:
+                plt.pause(0.05)
+            else:
+                time.sleep(0.05)
     except KeyboardInterrupt:
         pass
     finally:
