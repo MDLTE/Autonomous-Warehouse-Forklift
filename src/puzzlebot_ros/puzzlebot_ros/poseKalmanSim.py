@@ -18,6 +18,7 @@ Pub: /odom_ekf (Odometry)
 
 import json
 import math
+import os
 
 import cv2
 import numpy as np
@@ -30,19 +31,40 @@ from std_msgs.msg import String
 
 # posiciones (x, y) de los marcadores del mundo e80. el bearing-only no
 # necesita la orientacion del marcador, solo donde esta.
-ARUCO_MAP = {
-    4:  (0.000,    1.050),
-    0:  (0.000,    3.786),
-    1:  (1.610,    4.847741),
-    2:  (3.655820, 3.757),
-    3:  (3.655820, 1.090),
-    6:  (1.217200, 2.499262),
-    5:  (2.401577, 2.497429),
-    7:  (1.214891, 3.553349),
-    8:  (2.397084, 3.551018),
-    9:  (1.344316, 1.508095),
-    10: (2.401642, 1.508212),
+# Respaldo por si no encuentra slam_pkg/config/aruco_map.yaml. Ese yaml lo
+# genera slam_pkg/tools/generate_arena.py junto con el mundo de Gazebo, asi
+# que el EKF y el mundo SIEMPRE usan las mismas posiciones.
+ARUCO_MAP_FALLBACK = {
+    4:  (-0.0760, 1.0460),
+    0:  (0.0690,  3.8350),
+    1:  (2.0300,  4.5490),
+    2:  (3.5805,  3.8350),
+    3:  (3.4905,  1.0460),
+    6:  (1.2430,  2.4910),
+    5:  (2.3795,  2.3460),
+    7:  (1.2430,  3.4390),
+    8:  (2.3795,  3.3790),
+    9:  (0.3650, -0.0560),
+    10: (2.8755,  0.0000),
 }
+
+
+def load_aruco_map():
+    try:
+        import yaml
+        from ament_index_python.packages import get_package_share_directory
+        path = os.path.join(get_package_share_directory('slam_pkg'),
+                            'config', 'aruco_map.yaml')
+        with open(path) as f:
+            data = yaml.safe_load(f)
+        m = {int(k): (float(v['x']), float(v['y']))
+             for k, v in data['markers'].items()}
+        return m, path
+    except Exception:
+        return dict(ARUCO_MAP_FALLBACK), 'respaldo interno'
+
+
+ARUCO_MAP, ARUCO_MAP_SRC = load_aruco_map()
 
 # ruido de proceso (prediccion). tunables.
 Q_TRANS_K = 0.10    # m de sigma por m avanzado
@@ -259,6 +281,25 @@ class PoseKalmanSimNode(Node):
     def __init__(self):
         super().__init__('pose_kalman_sim')
 
+        # ── parametros ───────────────────────────────────────────
+        self.declare_parameter('show_view', True)
+        # Ruido de odometria simulado. Gazebo da una odometria casi perfecta;
+        # el robot real no (patinaje, radio de rueda mal medido, deriva de
+        # giro). Con esto la odometria pura (naranja) se desvia y se ve
+        # como el EKF corrige con los ArUco. Pon odom_noise:=false para quitarlo.
+        self.declare_parameter('odom_noise', True)
+        self.declare_parameter('v_scale', 1.05)       # 5 % de error de escala
+        self.declare_parameter('w_bias', 0.04)        # rad/s de deriva al girar
+        self.declare_parameter('v_sigma', 0.01)       # m/s ruido blanco
+        self.declare_parameter('w_sigma', 0.03)       # rad/s ruido blanco
+        self.show_view  = bool(self.get_parameter('show_view').value)
+        self.odom_noise = bool(self.get_parameter('odom_noise').value)
+        self.v_scale = float(self.get_parameter('v_scale').value)
+        self.w_bias  = float(self.get_parameter('w_bias').value)
+        self.v_sigma = float(self.get_parameter('v_sigma').value)
+        self.w_sigma = float(self.get_parameter('w_sigma').value)
+        self.rng = np.random.default_rng(7)
+
         self.pose_pub = self.create_publisher(Odometry, '/odom_ekf', 10)
         self.create_subscription(String, '/aruco/detections', self.aruco_cb, 10)
         self.create_subscription(Odometry, '/odom', self.odom_cb, qos.qos_profile_sensor_data)
@@ -279,7 +320,9 @@ class PoseKalmanSimNode(Node):
 
         self.last_time = self.get_clock().now()
         self.create_timer(0.05, self.loop)
-        self.get_logger().info(f'PoseKalman SIM (range-bearing) | IDs={list(ARUCO_MAP)}')
+        self.get_logger().info(
+            f'PoseKalman SIM (range-bearing) | IDs={sorted(ARUCO_MAP)} | '
+            f'mapa: {ARUCO_MAP_SRC} | ruido odom: {self.odom_noise}')
 
     def odom_cb(self, msg: Odometry):
         self.latest_v = msg.twist.twist.linear.x
@@ -311,6 +354,10 @@ class PoseKalmanSimNode(Node):
         if dt <= 0 or dt > 0.5:
             return
         v, w = self.latest_v, self.latest_w
+        if self.odom_noise:
+            moving = abs(v) > 1e-3 or abs(w) > 1e-3
+            v = v * self.v_scale + (self.rng.normal(0, self.v_sigma) if moving else 0.0)
+            w = w + (self.w_bias + self.rng.normal(0, self.w_sigma) if moving else 0.0)
         self.ekf.predict(v, w, dt)
         # dead-reckoning para la traza naranja
         th = self.odo[2]
@@ -326,7 +373,11 @@ class PoseKalmanSimNode(Node):
 
     def correct_step(self):
         self.visible, self.meas_r = [], {}
-        for d in self.last_dets:
+        # cada deteccion se usa UNA vez. Antes el loop (20 Hz) volvia a
+        # aplicar la ultima lista aunque no llegara imagen nueva, y si el
+        # detector se atrasaba corregia con mediciones viejas.
+        dets, self.last_dets = self.last_dets, []
+        for d in dets:
             mid = d.get('id')
             rng = d.get('distance_m')
             yaw = d.get('yaw_deg')
@@ -378,6 +429,8 @@ class PoseKalmanSimNode(Node):
         self.trail_kf = self.trail_kf[-self.MAX_TRAIL:]
         self.trail_odo = self.trail_odo[-self.MAX_TRAIL:]
 
+        if not self.show_view:
+            return
         img = draw_map(self.ekf, tuple(self.odo),
                        self.trail_kf, self.trail_odo, self.visible, self.meas_r)
         cv2.imshow('PoseKalman SIM', img)
