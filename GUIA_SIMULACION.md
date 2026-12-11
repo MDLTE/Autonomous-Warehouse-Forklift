@@ -40,8 +40,9 @@ Ubuntu 22.04 + ROS 2 Humble:
 
 ```bash
 sudo apt install ros-humble-gazebo-ros-pkgs python3-opencv python3-yaml python3-pil python3-matplotlib
-# descomprime en una carpeta NUEVA para no pisar tu ros2_ws actual
-unzip ros2_ws_sim.zip -d ~/forklift && cd ~/forklift/ros2_ws
+# clónalo en una carpeta NUEVA para no pisar tu ros2_ws actual
+git clone https://github.com/MDLTE/Autonomous-Warehouse-Forklift.git ~/forklift_ws
+cd ~/forklift_ws
 colcon build --symlink-install
 source install/setup.bash
 
