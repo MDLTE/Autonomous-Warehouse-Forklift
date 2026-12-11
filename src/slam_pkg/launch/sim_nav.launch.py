@@ -35,6 +35,10 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
+# todos los nodos siguen el reloj de Gazebo (/clock): si la sim va mas lenta
+# que el tiempo real, timers y velocidades siguen siendo consistentes
+SIM_TIME = {'use_sim_time': True}
+
 # robot arranca en HOME, viendo hacia +x
 SPAWN = {'x': '0.35', 'y': '0.35', 'z': '0.02', 'Y': '0.0'}
 
@@ -110,15 +114,15 @@ def generate_launch_description():
 
     stack = [
         Node(package='puzzlebot_ros', executable='aruco_detector_sim', name='aruco_detector',
-             output='screen', parameters=[{'show_view': views}]),
+             output='screen', parameters=[{**SIM_TIME, 'show_view': views}]),
         Node(package='puzzlebot_ros', executable='poseKalmanSim', name='pose_kalman_sim',
-             output='screen', parameters=[{'show_view': views, 'odom_noise': odom_noise}]),
+             output='screen', parameters=[{**SIM_TIME, 'show_view': views, 'odom_noise': odom_noise}]),
         Node(package='nav_pkg', executable='nav_node_sim', name='nav_node_sim', output='screen',
-             parameters=[{'odom_topic': odom_topic, 'show_plot': views,
+             parameters=[{**SIM_TIME, 'odom_topic': odom_topic, 'show_plot': views,
                           'origin_col': 21, 'origin_row': 83}]),
         Node(package='puzzlebot_ros', executable='mission_manager', name='mission_manager',
              output='screen', condition=IfCondition(mission),
-             parameters=[{'route': route, 'loop': loop, 'start_delay_s': 5.0}]),
+             parameters=[{**SIM_TIME, 'route': route, 'loop': loop, 'start_delay_s': 5.0}]),
     ]
 
     # el stack arranca cuando Gazebo ya cargo el mundo y el robot

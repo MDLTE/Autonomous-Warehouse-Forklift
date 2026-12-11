@@ -288,13 +288,15 @@ class PoseKalmanSimNode(Node):
         # giro). Con esto la odometria pura (naranja) se desvia y se ve
         # como el EKF corrige con los ArUco. Pon odom_noise:=false para quitarlo.
         self.declare_parameter('odom_noise', True)
-        self.declare_parameter('v_scale', 1.05)       # 5 % de error de escala
-        self.declare_parameter('w_bias', 0.04)        # rad/s de deriva al girar
+        self.declare_parameter('v_scale', 1.03)       # 3 % de error de escala (radio de rueda)
+        self.declare_parameter('w_scale', 1.06)       # 6 % de error al girar (separacion de ruedas)
+        self.declare_parameter('w_bias', 0.004)       # rad/s de deriva de rumbo al avanzar
         self.declare_parameter('v_sigma', 0.01)       # m/s ruido blanco
         self.declare_parameter('w_sigma', 0.03)       # rad/s ruido blanco
         self.show_view  = bool(self.get_parameter('show_view').value)
         self.odom_noise = bool(self.get_parameter('odom_noise').value)
         self.v_scale = float(self.get_parameter('v_scale').value)
+        self.w_scale = float(self.get_parameter('w_scale').value)
         self.w_bias  = float(self.get_parameter('w_bias').value)
         self.v_sigma = float(self.get_parameter('v_sigma').value)
         self.w_sigma = float(self.get_parameter('w_sigma').value)
@@ -357,7 +359,7 @@ class PoseKalmanSimNode(Node):
         if self.odom_noise:
             moving = abs(v) > 1e-3 or abs(w) > 1e-3
             v = v * self.v_scale + (self.rng.normal(0, self.v_sigma) if moving else 0.0)
-            w = w + (self.w_bias + self.rng.normal(0, self.w_sigma) if moving else 0.0)
+            w = w * self.w_scale + (self.w_bias + self.rng.normal(0, self.w_sigma) if moving else 0.0)
         self.ekf.predict(v, w, dt)
         # dead-reckoning para la traza naranja
         th = self.odo[2]
