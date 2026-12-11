@@ -20,7 +20,7 @@ def _maps_dir():
     try:
         from ament_index_python.packages import get_package_share_directory
         d = os.path.join(get_package_share_directory('slam_pkg'), 'maps')
-        if os.path.isfile(os.path.join(d, 'map.yaml')):
+        if os.path.isfile(os.path.join(d, 'arena.yaml')):
             return d
     except Exception:
         pass
@@ -28,7 +28,9 @@ def _maps_dir():
 
 
 MAPS_DIR      = _maps_dir()
-map_path      = os.path.join(MAPS_DIR, 'map')
+# plano recto de la arena, el mismo que carga Gazebo (generate_arena.py). El
+# robot real usa 'map', el mapa SLAM; los corredores del A* son los mismos.
+map_path      = os.path.join(MAPS_DIR, 'arena')
 corridor_path = os.path.join(MAPS_DIR, 'corridors')
 
 
@@ -125,7 +127,7 @@ class NavNode(Node):
     def __init__(self):
         super().__init__('nav_node_sim')
 
-        # origen del map.pgm en celdas. (21, 83) = mismo que nav_node_pb del
+        # origen de arena.pgm en celdas. (21, 83) = mismo que nav_node_pb del
         # robot real; el mundo e80 de Gazebo se genera con este mismo origen
         # (slam_pkg/tools/generate_arena.py), asi que todo coincide.
         # El valor viejo (14-31, 79-41) era de un mapa de sim que ya no existe.

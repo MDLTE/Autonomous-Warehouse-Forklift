@@ -14,63 +14,87 @@
     <include><uri>model://sun</uri></include>
     <include><uri>model://ground_plane</uri></include>
     <include>
-      <uri>model://maps</uri>
+      <uri>model://e80_walls</uri>
       <pose>0 0 0 0 0 0</pose>
     </include>
+    <gui>
+      <camera name="user_camera">
+        <pose>1.829 2.113 10.5 0 1.5707 1.5708</pose>
+      </camera>
+    </gui>
+    <model name="top_camera">
+      <static>true</static>
+      <pose>1.829 2.113 12.00 0 1.570796 1.570796</pose>
+      <link name="link">
+        <sensor type="camera" name="top_camera_sensor">
+          <camera>
+            <horizontal_fov>0.34104</horizontal_fov>
+            <image><width>660</width><height>960</height><format>R8G8B8</format></image>
+            <clip><near>0.1</near><far>30</far></clip>
+          </camera>
+          <always_on>true</always_on>
+          <update_rate>15</update_rate>
+          <plugin name="top_camera_driver" filename="libgazebo_ros_camera.so">
+            <camera_name>top_view</camera_name>
+            <frame_name>top_camera</frame_name>
+          </plugin>
+        </sensor>
+      </link>
+    </model>
     <include>
       <uri>model://aruco_0</uri>
       <name>aruco_0</name>
-      <pose>0.0690 3.8350 0.200 0.000000 1.570796 0.000000</pose>
+      <pose>0.0020 3.8350 0.200 0.000000 1.570796 0.000000</pose>
     </include>
     <include>
       <uri>model://aruco_1</uri>
       <name>aruco_1</name>
-      <pose>2.0300 4.5490 0.200 0.000000 1.570796 -1.570796</pose>
+      <pose>2.0300 4.8480 0.200 0.000000 1.570796 -1.570796</pose>
     </include>
     <include>
       <uri>model://aruco_2</uri>
       <name>aruco_2</name>
-      <pose>3.5805 3.8350 0.200 0.000000 1.570796 3.141593</pose>
+      <pose>3.6560 3.8350 0.200 0.000000 1.570796 3.141593</pose>
     </include>
     <include>
       <uri>model://aruco_3</uri>
       <name>aruco_3</name>
-      <pose>3.4905 1.0460 0.200 0.000000 1.570796 3.141593</pose>
+      <pose>3.6560 1.0460 0.200 0.000000 1.570796 3.141593</pose>
     </include>
     <include>
       <uri>model://aruco_4</uri>
       <name>aruco_4</name>
-      <pose>-0.0760 1.0460 0.200 0.000000 1.570796 0.000000</pose>
+      <pose>0.0020 1.0460 0.200 0.000000 1.570796 0.000000</pose>
     </include>
     <include>
       <uri>model://aruco_5</uri>
       <name>aruco_5</name>
-      <pose>2.3795 2.3460 0.200 0.000000 1.570796 -1.570796</pose>
+      <pose>2.3795 2.4980 0.200 0.000000 1.570796 -1.570796</pose>
     </include>
     <include>
       <uri>model://aruco_6</uri>
       <name>aruco_6</name>
-      <pose>1.2430 2.4910 0.200 0.000000 1.570796 -1.570796</pose>
+      <pose>1.2430 2.4980 0.200 0.000000 1.570796 -1.570796</pose>
     </include>
     <include>
       <uri>model://aruco_7</uri>
       <name>aruco_7</name>
-      <pose>1.2430 3.4390 0.200 0.000000 1.570796 1.570796</pose>
+      <pose>1.2430 3.5520 0.200 0.000000 1.570796 1.570796</pose>
     </include>
     <include>
       <uri>model://aruco_8</uri>
       <name>aruco_8</name>
-      <pose>2.3795 3.3790 0.200 0.000000 1.570796 1.570796</pose>
+      <pose>2.3795 3.5520 0.200 0.000000 1.570796 1.570796</pose>
     </include>
     <include>
       <uri>model://aruco_9</uri>
       <name>aruco_9</name>
-      <pose>0.3650 -0.0560 0.200 0.000000 1.570796 1.570796</pose>
+      <pose>0.3650 0.0020 0.200 0.000000 1.570796 1.570796</pose>
     </include>
     <include>
       <uri>model://aruco_10</uri>
       <name>aruco_10</name>
-      <pose>2.8755 0.0000 0.200 0.000000 1.570796 1.570796</pose>
+      <pose>2.8755 0.0020 0.200 0.000000 1.570796 1.570796</pose>
     </include>
   </world>
 </sdf>

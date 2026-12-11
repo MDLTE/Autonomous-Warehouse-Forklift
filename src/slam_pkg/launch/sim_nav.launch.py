@@ -4,8 +4,9 @@ sim_nav.launch.py
 =================
 Simulacion de navegacion del montacargas (la "entrega temprana"):
 
-  Gazebo (arena E80 generada desde el mapa SLAM real)
+  Gazebo (arena E80 generada con las medidas del CAD)
     -> /scan (LiDAR), /camera/image_raw, /odom (plugin diff drive)
+    -> /top_view/image_raw (camara cenital, toda la arena)
   aruco_detector_sim  : ArUco + solvePnP          -> /aruco/detections
   poseKalmanSim       : EKF odometria + ArUco     -> /odom_ekf
   nav_node_sim        : A* (corredores) + DWA     -> /cmd_vel
@@ -19,6 +20,7 @@ Uso:
   ros2 launch slam_pkg sim_nav.launch.py use_ekf:=false        # nav con la odometria de Gazebo
   ros2 launch slam_pkg sim_nav.launch.py odom_noise:=false     # sin ruido de odometria
   ros2 launch slam_pkg sim_nav.launch.py gui:=false            # sin ventana de Gazebo
+  ros2 launch slam_pkg sim_nav.launch.py top_view:=false       # sin ventana de la camara cenital
 
 Sin dependencias de turtlebot3 (el launch viejo leia un URDF modificado que
 solo existia en una compu).
@@ -43,7 +45,7 @@ SIM_TIME = {'use_sim_time': True}
 SPAWN = {'x': '0.35', 'y': '0.35', 'z': '0.02', 'Y': '0.0'}
 
 # cilindros sobre los corredores que recorre la mision "tour"
-OBSTACLES = [(0.56, 2.05), (2.94, 2.40), (1.55, 3.96)]
+OBSTACLES = [(0.56, 1.50), (2.94, 2.40), (1.55, 3.96)]
 
 
 def generate_launch_description():
@@ -68,6 +70,7 @@ def generate_launch_description():
     use_ekf = LaunchConfiguration('use_ekf')
     odom_noise = LaunchConfiguration('odom_noise')
     views = LaunchConfiguration('views')
+    top_view = LaunchConfiguration('top_view')
 
     odom_topic = PythonExpression(["'/odom_ekf' if '", use_ekf, "' == 'true' else '/odom'"])
 
@@ -80,6 +83,7 @@ def generate_launch_description():
         DeclareLaunchArgument('use_ekf', default_value='true', description='Nav con /odom_ekf (true) o /odom de Gazebo'),
         DeclareLaunchArgument('odom_noise', default_value='true', description='Ruido de odometria en el EKF'),
         DeclareLaunchArgument('views', default_value='true', description='Ventanas de OpenCV/matplotlib'),
+        DeclareLaunchArgument('top_view', default_value=views, description='Ventana de la camara cenital'),
     ]
 
     gazebo = [
@@ -125,5 +129,14 @@ def generate_launch_description():
              parameters=[{**SIM_TIME, 'route': route, 'loop': loop, 'start_delay_s': 5.0}]),
     ]
 
+    # la camara publica best effort (QoS de sensores)
+    top = [
+        Node(package='image_tools', executable='showimage', name='top_view', output='log',
+             condition=IfCondition(top_view),
+             remappings=[('image', '/top_view/image_raw')],
+             parameters=[{**SIM_TIME, 'reliability': 'best_effort',
+                          'window_name': 'Top view'}]),
+    ]
+
     # el stack arranca cuando Gazebo ya cargo el mundo y el robot
-    return LaunchDescription(args + gazebo + tf + [TimerAction(period=6.0, actions=stack)])
+    return LaunchDescription(args + gazebo + tf + [TimerAction(period=6.0, actions=stack + top)])

@@ -4,46 +4,46 @@ frame: world (= map de nav_node_pb, origen de celdas 21,83 @ 1 cm)
 marker_size_m: 0.15
 markers:
   0:
-    x: 0.069
+    x: 0.002
     y: 3.835
     yaw_deg: 0.0
   1:
     x: 2.03
-    y: 4.549
+    y: 4.848
     yaw_deg: -90.0
   2:
-    x: 3.5805
+    x: 3.656
     y: 3.835
     yaw_deg: 180.0
   3:
-    x: 3.4905
+    x: 3.656
     y: 1.046
     yaw_deg: 180.0
   4:
-    x: -0.076
+    x: 0.002
     y: 1.046
     yaw_deg: 0.0
   5:
     x: 2.3795
-    y: 2.346
+    y: 2.498
     yaw_deg: -90.0
   6:
     x: 1.243
-    y: 2.491
+    y: 2.498
     yaw_deg: -90.0
   7:
     x: 1.243
-    y: 3.439
+    y: 3.552
     yaw_deg: 90.0
   8:
     x: 2.3795
-    y: 3.379
+    y: 3.552
     yaw_deg: 90.0
   9:
     x: 0.365
-    y: -0.056
+    y: 0.002
     yaw_deg: 90.0
   10:
     x: 2.8755
-    y: 0.0
+    y: 0.002
     yaw_deg: 90.0
