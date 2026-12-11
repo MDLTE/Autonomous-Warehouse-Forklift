@@ -15,98 +15,73 @@
   <include>
     <uri>model://aruco_4</uri>
     <name>aruco_4</name>
-    <pose>0.0000 1.0500 0.2000 0.0000 1.5708 0.0000</pose>
+    <pose>-0.0760 1.0460 0.200 0.000000 1.570796 0.000000</pose>
   </include>
 
   <include>
     <uri>model://aruco_0</uri>
     <name>aruco_0</name>
-    <pose>0.0000 3.7860 0.2000 0.0000 1.5708 0.0000</pose>
+    <pose>0.0690 3.8350 0.200 0.000000 1.570796 0.000000</pose>
   </include>
 
   <include>
     <uri>model://aruco_1</uri>
     <name>aruco_1</name>
-    <pose>1.6100 4.8477 0.2000 1.5708 0.0000 0.0000</pose>
+    <pose>2.0300 4.5490 0.200 0.000000 1.570796 -1.570796</pose>
   </include>
 
   <include>
     <uri>model://aruco_2</uri>
     <name>aruco_2</name>
-    <pose>3.6558 3.7570 0.2000 0.0000 -1.5708 0.0000</pose>
+    <pose>3.5805 3.8350 0.200 0.000000 1.570796 3.141593</pose>
   </include>
 
   <include>
     <uri>model://aruco_3</uri>
     <name>aruco_3</name>
-    <pose>3.6558 1.0900 0.2000 0.0000 -1.5708 0.0000</pose>
+    <pose>3.4905 1.0460 0.200 0.000000 1.570796 3.141593</pose>
   </include>
 
   <include>
     <uri>model://aruco_6</uri>
     <name>aruco_6</name>
-    <pose>1.2172 2.4993 0.2000 1.5708 0.0000 0.0000</pose>
+    <pose>1.2430 2.4910 0.200 0.000000 1.570796 -1.570796</pose>
   </include>
 
   <include>
     <uri>model://aruco_5</uri>
     <name>aruco_5</name>
-    <pose>2.4016 2.4974 0.2000 1.5708 0.0000 0.0000</pose>
+    <pose>2.3795 2.3460 0.200 0.000000 1.570796 -1.570796</pose>
   </include>
 
   <include>
     <uri>model://aruco_7</uri>
     <name>aruco_7</name>
-    <pose>1.2149 3.5533 0.2000 -1.5708 0.0000 0.0000</pose>
+    <pose>1.2430 3.4390 0.200 0.000000 1.570796 1.570796</pose>
   </include>
 
   <include>
     <uri>model://aruco_8</uri>
     <name>aruco_8</name>
-    <pose>2.3971 3.5510 0.2000 -1.5708 0.0000 0.0000</pose>
+    <pose>2.3795 3.3790 0.200 0.000000 1.570796 1.570796</pose>
   </include>
 
   <include>
     <uri>model://aruco_9</uri>
     <name>aruco_9</name>
-    <pose>1.3443 1.5081 0.2000 0.0000 -1.5708 0.0000</pose>
+    <pose>0.3650 -0.0560 0.200 0.000000 1.570796 1.570796</pose>
   </include>
 
   <include>
     <uri>model://aruco_10</uri>
     <name>aruco_10</name>
-    <pose>2.4016 1.5082 0.2000 0.0000 1.5708 0.0000</pose>
+    <pose>2.8755 0.0000 0.200 0.000000 1.570796 1.570796</pose>
   </include>
 
-  <include>
-    <uri>model://warehouse_shelf</uri>
-    <name>shelf_0</name>
-    <pose>0.5500 2.2000 0.0000 0.0000 0.0000 0.0000</pose>
-  </include>
 
-  <include>
-    <uri>model://warehouse_shelf</uri>
-    <name>shelf_1</name>
-    <pose>0.5500 2.7000 0.0000 0.0000 0.0000 0.0000</pose>
-  </include>
 
-  <include>
-    <uri>model://warehouse_shelf</uri>
-    <name>shelf_2</name>
-    <pose>3.1000 2.2000 0.0000 0.0000 0.0000 0.0000</pose>
-  </include>
 
-  <include>
-    <uri>model://warehouse_shelf</uri>
-    <name>shelf_3</name>
-    <pose>3.1000 2.7000 0.0000 0.0000 0.0000 0.0000</pose>
-  </include>
 
-  <include>
-    <uri>model://warehouse_shelf</uri>
-    <name>shelf_4</name>
-    <pose>1.8000 3.3000 0.0000 0.0000 0.0000 0.0000</pose>
-  </include>
 
   <include>
     <uri>model://pallet_Emezon</uri>
