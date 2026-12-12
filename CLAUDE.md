@@ -128,6 +128,8 @@ nav_node_sim ──/nav_status (AREA_REACHED | NO_PATH)──> mission_manager
 - Commits chicos, mensaje en español que diga qué y por qué.
 - Claude se menciona una sola vez, discreto, en la sección de autor del README. No
   agregar más menciones en README, docs ni código.
+- Commits y PRs **sin** trailer `Co-Authored-By`, sin "Generated with Claude Code" ni
+  enlaces de sesión. El autor es siempre Marcelo. `.claude/settings.json` ya lo desactiva.
 - Rama por tarea y PR a `main`.
 - Nunca subir `build/`, `install/`, `log/` ni `__pycache__`.
 - Si cambias nav, EKF o mission_manager, corre `tools/headless_sim` antes de decir
