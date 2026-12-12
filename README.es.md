@@ -193,6 +193,7 @@ Para regenerar la arena después de editar el mapa o la lista de marcadores: `py
 ## 🔩 Hardware
 
 - **Tracción:** base diferencial con uñas al frente (maneja hacia adelante; cámara y uñas van adelante)
+- **Uñas:** mecanismo de elevación controlado por un FPGA, comandado desde ROS 2
 - **A bordo:** NVIDIA Jetson — drivers de sensores + hotspot Wi-Fi
 - **Cómputo:** laptop (GPU RTX) para percepción y navegación
 - **Cámara:** Logitech C920, 1280×720, calibrada (intrínsecos + distorsión)
@@ -229,6 +230,8 @@ Más sobre la arena y el resultado EKF vs odometría en la sección de [Simulaci
 
 **Marcelo De La Torre Esquinca** — Ingeniero en Robótica y Sistemas Digitales
 [LinkedIn](https://linkedin.com/in/marcelodltorre) · [GitHub](https://github.com/MDLTE)
+
+<sub>Las herramientas de simulación, las pruebas y la documentación se desarrollaron con ayuda de Claude (Anthropic).</sub>
 
 ---
 
