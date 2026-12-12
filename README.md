@@ -215,6 +215,7 @@ To regenerate the arena after editing the map or the marker list: `python3 src/s
 ## 🔩 Hardware
 
 - **Drive:** differential-drive base with front-mounted forks (drives forward; camera and forks lead)
+- **Forks:** lift mechanism controlled by an FPGA, commanded from ROS 2
 - **Onboard:** NVIDIA Jetson — sensor drivers + Wi-Fi hotspot
 - **Compute:** laptop (RTX-class GPU) for perception and navigation
 - **Camera:** Logitech C920, 1280×720, calibrated (intrinsics + distortion)
@@ -252,6 +253,8 @@ More on the arena and the EKF-vs-odometry result in the [Simulation](#simulation
 
 **Marcelo De La Torre Esquinca** — Robotics & Digital Systems Engineer
 [LinkedIn](https://linkedin.com/in/marcelodltorre) · [GitHub](https://github.com/MDLTE)
+
+<sub>Simulation tooling, tests and documentation were developed with help from Claude (Anthropic).</sub>
 
 ---
 
