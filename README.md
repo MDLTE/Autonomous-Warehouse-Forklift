@@ -233,6 +233,12 @@ To regenerate the arena after editing the map or the marker list: `python3 src/s
 | ![The robot carries a pallet to the shelf and drops it off](docs/media/pallet_dropoff.gif) | ![YOLOv8 detecting the delivery bays](docs/media/perception_yolo.gif) |
 | The robot carries the QR-tagged pallet to the shelf, lowers it to the floor and backs away. | The onboard camera classifies each bay (white / yellow / red truck) at 84–95 % confidence while an ArUco landmark is in view. |
 
+### Operator dashboard
+
+![Web dashboard: camera, live map, FSM state and mission / fork controls](docs/media/dashboard.png)
+
+<sub>Web dashboard over rosbridge: robot camera, live map (A\* path / EKF), mission state machine, destination and area buttons, and fork height presets. Shown idle, with no robot connected.</sub>
+
 ### Simulation — obstacle avoidance
 
 ![Tour with obstacles in Gazebo: the robot detours around cylinders with DWA on live LiDAR](docs/media/sim_obstacles.gif)
@@ -245,7 +251,6 @@ To regenerate the arena after editing the map or the marker list: `python3 src/s
 | Green: A\* path to the current goal · blue: path actually driven. | The driven path bends around each obstacle and rejoins the A\* route. |
 
 More on the arena and the EKF-vs-odometry result in the [Simulation](#simulation) section.
-<!-- Pendiente: docs/media/dashboard.png (captura del dashboard web) -->
 
 ---
 
