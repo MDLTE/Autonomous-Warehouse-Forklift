@@ -211,6 +211,12 @@ Para regenerar la arena después de editar el mapa o la lista de marcadores: `py
 | ![El robot lleva un pallet al estante y lo deja](docs/media/pallet_dropoff.gif) | ![YOLOv8 detectando las puertas](docs/media/perception_yolo.gif) |
 | El robot lleva el pallet con QR hasta el estante, lo baja al piso y se retira. | La cámara del robot clasifica cada puerta (camión blanco / amarillo / rojo) con 84–95 % de confianza mientras ve un ArUco. |
 
+### Dashboard del operador
+
+![Dashboard web: cámara, mapa en vivo, estado de la FSM y controles de misión y uñas](docs/media/dashboard.png)
+
+<sub>Dashboard web por rosbridge: cámara del robot, mapa en vivo (ruta A\* / EKF), máquina de estados de la misión, botones de empresa y área, y alturas predefinidas de las uñas. Se muestra en reposo, sin el robot conectado.</sub>
+
 ### Simulación — evasión de obstáculos
 
 ![Tour con obstáculos en Gazebo: el robot rodea los cilindros con DWA usando el LiDAR](docs/media/sim_obstacles.gif)
