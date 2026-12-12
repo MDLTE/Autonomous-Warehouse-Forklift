@@ -227,10 +227,10 @@ To regenerate the arena after editing the map or the marker list: `python3 src/s
 
 ### Real robot
 
-| Pallet pickup (test arena) | Bay recognition with YOLOv8 (robot camera) |
+| Pallet transport and drop-off (test arena) | Bay recognition with YOLOv8 (robot camera) |
 |:---:|:---:|
-| ![Pallet pickup](docs/media/pallet_pickup.gif) | ![YOLOv8 detecting the delivery bays](docs/media/perception_yolo.gif) |
-| The forks slide under the QR-tagged pallet, lift it and the robot drives off with the load. | The onboard camera classifies each bay (white / yellow / red truck) at 84–95 % confidence while an ArUco landmark is in view. |
+| ![The robot carries a pallet to the shelf and drops it off](docs/media/pallet_dropoff.gif) | ![YOLOv8 detecting the delivery bays](docs/media/perception_yolo.gif) |
+| The robot carries the QR-tagged pallet to the shelf, lowers it to the floor and backs away. | The onboard camera classifies each bay (white / yellow / red truck) at 84–95 % confidence while an ArUco landmark is in view. |
 
 ### Simulation — obstacle avoidance
 
