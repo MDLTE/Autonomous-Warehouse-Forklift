@@ -102,11 +102,10 @@ nav_node_sim ──/nav_status (AREA_REACHED | NO_PATH)──> mission_manager
       EKF ~1.4 cm de error promedio.
 - [x] Corrida en Gazebo (`tour`, con y sin obstáculos): 5/5 metas, EKF ~2.6 cm promedio
       y 7.7 cm máx. en el tour, los 11 ArUco se detectan. Falta `docks` en Gazebo.
-- [x] Media del robot real en el README: `hero.gif` (lleva un pallet), `pallet_pickup.gif`,
-      `perception_yolo.gif` (YOLOv8 de camiones). Videos originales fuera del repo.
-- [ ] Grabar la sim (pantalla, no celular): `sim_navigation.gif`, `sim_avoidance.gif`
-      (`obstacles:=true`), `sim_ekf.gif` y captura `dashboard.png`. La lista está en un
-      comentario en la galería del README.
+- [x] Media en el README. Robot real: `hero.gif` (lleva un pallet), `pallet_pickup.gif`,
+      `perception_yolo.gif`. Sim: `sim_tour.gif`, `sim_obstacles.gif` y las vistas
+      cenitales `sim_tour_nav.gif` / `sim_obstacles_nav.gif`. Videos originales fuera del repo.
+- [ ] Captura `docs/media/dashboard.png` del dashboard web.
 - [ ] Sim nivel 2 (misión completa con pallets y puertas): reacomodar pallets y
       puertas, que hoy chocan con la geometría del mapa real.
 
