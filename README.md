@@ -181,6 +181,10 @@ ros2 run nav_pkg nav_node_puzzlebot      # A* + DWA navigation
 
 The full navigation and localization stack runs in **Gazebo Classic** on a **digital twin of the real arena**: walls, shelves, conveyors and loading bays are generated from the arena's CAD dimensions, which share a coordinate frame with the real robot's ArUco landmarks (they agree to within 1.5 cm). The simulated world, the map shown by the navigation node and the EKF landmark map all come from the same script, and A* plans on the same corridors as the real robot.
 
+![Tour mission in Gazebo: 3D view, onboard camera detecting ArUco, EKF map and live position error](docs/media/sim_tour.gif)
+
+<sub>Five-goal tour in Gazebo (4× speed): 3D view, onboard camera with ArUco detections, EKF track (blue) vs odometry (orange) and the live EKF position error.</sub>
+
 ![Arena generated from the CAD dimensions, with the ArUco landmarks](docs/media/arena_map.png)
 
 ```bash
@@ -226,16 +230,21 @@ To regenerate the arena after editing the map or the marker list: `python3 src/s
 | Pallet pickup (test arena) | Bay recognition with YOLOv8 (robot camera) |
 |:---:|:---:|
 | ![Pallet pickup](docs/media/pallet_pickup.gif) | ![YOLOv8 detecting the delivery bays](docs/media/perception_yolo.gif) |
-| The forklift lines up with the QR-tagged pallet, lifts it and drives off. | The onboard camera classifies each bay (white / yellow / red truck) at 84–95 % confidence while an ArUco landmark is in view. |
+| The forks slide under the QR-tagged pallet, lift it and the robot drives off with the load. | The onboard camera classifies each bay (white / yellow / red truck) at 84–95 % confidence while an ArUco landmark is in view. |
 
-### Simulation
+### Simulation — obstacle avoidance
 
-See the [Simulation](#simulation) section for the arena and the EKF-vs-odometry result.
-<!-- Pendiente de grabar (cuando existan, agregarlas aquí):
-     docs/media/sim_navigation.gif  → Gazebo + mapa de navegación, misión tour
-     docs/media/sim_avoidance.gif   → obstacles:=true, el DWA esquivando
-     docs/media/sim_ekf.gif         → ventana del EKF (azul) vs odometría (naranja)
-     docs/media/dashboard.png       → captura del dashboard web -->
+![Tour with obstacles in Gazebo: the robot detours around cylinders with DWA on live LiDAR](docs/media/sim_obstacles.gif)
+
+<sub>Same tour with three cylinders blocking the corridors (4× speed): DWA steers around them on live LiDAR and the robot still reaches all five goals.</sub>
+
+| Tour — top view | Tour with obstacles — top view |
+|:---:|:---:|
+| ![A* path and driven path, free corridors](docs/media/sim_tour_nav.gif) | ![A* path and driven path with obstacle detours](docs/media/sim_obstacles_nav.gif) |
+| Green: A\* path to the current goal · blue: path actually driven. | The driven path bends around each obstacle and rejoins the A\* route. |
+
+More on the arena and the EKF-vs-odometry result in the [Simulation](#simulation) section.
+<!-- Pendiente: docs/media/dashboard.png (captura del dashboard web) -->
 
 ---
 
