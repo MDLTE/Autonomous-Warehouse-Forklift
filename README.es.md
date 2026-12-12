@@ -159,6 +159,10 @@ El script de lanzamiento imprime la URL del dashboard (`http://<ip-del-robot>:51
 
 Todo el stack de navegación y localización corre en **Gazebo Classic** sobre un **gemelo digital de la arena real**: paredes, estantes, bandas y bahías se generan con las medidas del CAD de la arena, que comparte marco de coordenadas con los ArUco del robot real (coinciden a 1.5 cm o menos). El mundo simulado, el mapa que muestra la navegación y el mapa de landmarks del EKF salen del mismo script, y el A* planea sobre los mismos corredores que el robot real.
 
+![Misión tour en Gazebo: vista 3D, cámara detectando ArUco, mapa del EKF y error en vivo](docs/media/sim_tour.gif)
+
+<sub>Recorrido de cinco metas en Gazebo (4× de velocidad): vista 3D, cámara del robot con los ArUco detectados, trayectoria del EKF (azul) contra odometría (naranja) y el error del EKF en vivo.</sub>
+
 ![Arena generada con las medidas del CAD y sus ArUco](docs/media/arena_map.png)
 
 ```bash
@@ -204,11 +208,20 @@ Para regenerar la arena después de editar el mapa o la lista de marcadores: `py
 | Recogida de pallet (arena de pruebas) | Reconocimiento de puertas con YOLOv8 (cámara del robot) |
 |:---:|:---:|
 | ![Recogida de pallet](docs/media/pallet_pickup.gif) | ![YOLOv8 detectando las puertas](docs/media/perception_yolo.gif) |
-| El montacargas se alinea con el pallet etiquetado con QR, lo levanta y se lo lleva. | La cámara del robot clasifica cada puerta (camión blanco / amarillo / rojo) con 84–95 % de confianza mientras ve un ArUco. |
+| Las horquillas entran bajo el pallet con QR, lo levantan y el robot sale con la carga. | La cámara del robot clasifica cada puerta (camión blanco / amarillo / rojo) con 84–95 % de confianza mientras ve un ArUco. |
 
-### Simulación
+### Simulación — evasión de obstáculos
 
-La arena y el resultado EKF vs odometría están en la sección de [Simulación](#simulacion).
+![Tour con obstáculos en Gazebo: el robot rodea los cilindros con DWA usando el LiDAR](docs/media/sim_obstacles.gif)
+
+<sub>El mismo recorrido con tres cilindros bloqueando los pasillos (4× de velocidad): el DWA los rodea con el LiDAR en vivo y el robot llega a las cinco metas.</sub>
+
+| Tour — vista superior | Tour con obstáculos — vista superior |
+|:---:|:---:|
+| ![Ruta A* y ruta recorrida, pasillos libres](docs/media/sim_tour_nav.gif) | ![Ruta A* y ruta recorrida con desvíos](docs/media/sim_obstacles_nav.gif) |
+| Verde: ruta del A\* a la meta actual · azul: lo que el robot recorrió. | La ruta recorrida rodea cada obstáculo y vuelve a la del A\*. |
+
+Más sobre la arena y el resultado EKF vs odometría en la sección de [Simulación](#simulacion).
 
 ---
 
