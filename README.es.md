@@ -205,10 +205,10 @@ Para regenerar la arena después de editar el mapa o la lista de marcadores: `py
 
 ### Robot real
 
-| Recogida de pallet (arena de pruebas) | Reconocimiento de puertas con YOLOv8 (cámara del robot) |
+| Traslado y entrega de pallet (arena de pruebas) | Reconocimiento de puertas con YOLOv8 (cámara del robot) |
 |:---:|:---:|
-| ![Recogida de pallet](docs/media/pallet_pickup.gif) | ![YOLOv8 detectando las puertas](docs/media/perception_yolo.gif) |
-| Las horquillas entran bajo el pallet con QR, lo levantan y el robot sale con la carga. | La cámara del robot clasifica cada puerta (camión blanco / amarillo / rojo) con 84–95 % de confianza mientras ve un ArUco. |
+| ![El robot lleva un pallet al estante y lo deja](docs/media/pallet_dropoff.gif) | ![YOLOv8 detectando las puertas](docs/media/perception_yolo.gif) |
+| El robot lleva el pallet con QR hasta el estante, lo baja al piso y se retira. | La cámara del robot clasifica cada puerta (camión blanco / amarillo / rojo) con 84–95 % de confianza mientras ve un ArUco. |
 
 ### Simulación — evasión de obstáculos
 

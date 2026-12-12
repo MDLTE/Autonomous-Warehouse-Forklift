@@ -102,7 +102,7 @@ nav_node_sim ──/nav_status (AREA_REACHED | NO_PATH)──> mission_manager
       EKF ~1.4 cm de error promedio.
 - [x] Corrida en Gazebo (`tour`, con y sin obstáculos): 5/5 metas, EKF ~2.6 cm promedio
       y 7.7 cm máx. en el tour, los 11 ArUco se detectan. Falta `docks` en Gazebo.
-- [x] Media en el README. Robot real: `hero.gif` (lleva un pallet), `pallet_pickup.gif`,
+- [x] Media en el README. Robot real: `hero.gif` (lleva un pallet), `pallet_dropoff.gif`,
       `perception_yolo.gif`. Sim: `sim_tour.gif`, `sim_obstacles.gif` y las vistas
       cenitales `sim_tour_nav.gif` / `sim_obstacles_nav.gif`. Videos originales fuera del repo.
 - [ ] Captura `docs/media/dashboard.png` del dashboard web.
