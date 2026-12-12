@@ -105,7 +105,7 @@ nav_node_sim ──/nav_status (AREA_REACHED | NO_PATH)──> mission_manager
 - [x] Media en el README. Robot real: `hero.gif` (lleva un pallet), `pallet_dropoff.gif`,
       `perception_yolo.gif`. Sim: `sim_tour.gif`, `sim_obstacles.gif` y las vistas
       cenitales `sim_tour_nav.gif` / `sim_obstacles_nav.gif`. Videos originales fuera del repo.
-- [ ] Captura `docs/media/dashboard.png` del dashboard web.
+- [x] Captura `docs/media/dashboard.png` del dashboard web (en reposo, sin robot) en la galería.
 - [ ] Sim nivel 2 (misión completa con pallets y puertas): reacomodar pallets y
       puertas, que hoy chocan con la geometría del mapa real.
 
